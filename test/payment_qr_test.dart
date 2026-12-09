@@ -100,7 +100,7 @@ void main() {
       expect(find.byKey(const Key('downloadQr')), findsOneWidget);
       expect(find.text('How to send your donation'), findsOneWidget);
       expect(find.text('Edhi'), findsOneWidget);
-      expect(find.textContaining(account.holderName), findsWidgets);
+      expect(find.textContaining(account.holderName), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

@@ -63,13 +63,6 @@ class PayByQrCard extends StatelessWidget {
     ),
   );
 
-  void _copy(BuildContext context, String text, String what) {
-    Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$what copied.')));
-  }
-
   @override
   Widget build(BuildContext context) {
     final amountText = amount > 0 ? 'PKR ${amount.toStringAsFixed(0)}' : '—';
@@ -150,26 +143,6 @@ class PayByQrCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Account holder: ${account.holderName}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Copy name',
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      onPressed: () =>
-                          _copy(context, account.holderName, 'Account name'),
-                    ),
-                  ],
-                ),
                 Text(
                   '${account.provider} · ${account.maskedNumber}',
                   style: const TextStyle(fontSize: 12),
@@ -212,9 +185,7 @@ class PayByQrCard extends StatelessWidget {
           ),
           _Step(
             2,
-            'Check the name shown is ${account.holderName}.',
-            detail:
-                'This is the account that collects donations for ${account.recipientLabel}. If easypaisa shows any other name, stop and do not pay.',
+            'Check that the payment is going to ${account.recipientLabel}.',
           ),
           _Step(3, 'Enter $amountText and confirm with your own PIN.'),
           _Step(
