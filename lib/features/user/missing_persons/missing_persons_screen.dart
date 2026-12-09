@@ -213,6 +213,7 @@ class _MissingPersonsScreenState extends State<MissingPersonsScreen> {
               CityCountStrip(
                 counts: cityCounts,
                 selected: city,
+                showAll: false,
                 onSelected: (c) => setState(() => _city = c),
               ),
               const SizedBox(height: 12),
@@ -332,14 +333,15 @@ class _MissingPersonsScreenState extends State<MissingPersonsScreen> {
             const SizedBox(height: 4),
             Text('${report.gender} • ${report.age} years • ${report.status}'),
             const SizedBox(height: 6),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Chip(
-                visualDensity: VisualDensity.compact,
-                avatar: const Icon(Icons.place, size: 16),
-                label: Text(PakistanCities.label(cityOf(report))),
+            if (PakistanCities.normalize(cityOf(report)).isNotEmpty)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Chip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: const Icon(Icons.place, size: 16),
+                  label: Text(PakistanCities.normalize(cityOf(report))),
+                ),
               ),
-            ),
             const Divider(height: 24),
             Text(
               'Last seen: ${report.lastSeenLocation}',

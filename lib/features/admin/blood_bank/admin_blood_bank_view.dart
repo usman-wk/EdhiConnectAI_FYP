@@ -64,6 +64,7 @@ class _AdminBloodBankViewState extends State<AdminBloodBankView> {
               (d) => d.city,
             ),
             selected: _city,
+            showAll: false,
             onSelected: (c) => setState(() => _city = c),
           ),
         ),

@@ -6,6 +6,10 @@ class PaymentAccount {
   final String id;
   final String provider; // shown to donors, e.g. "easypaisa"
   final String holderName;
+
+  /// Who the donation is for, shown as "Money goes to". The holder name is
+  /// always shown under it, because that is the name easypaisa displays.
+  final String recipientLabel;
   final String maskedNumber;
   final String qrAsset;
   final String appName;
@@ -18,6 +22,7 @@ class PaymentAccount {
     required this.id,
     required this.provider,
     required this.holderName,
+    required this.recipientLabel,
     required this.maskedNumber,
     required this.qrAsset,
     required this.appName,
@@ -52,6 +57,7 @@ class PaymentAccounts {
     id: 'easypaisa',
     provider: 'easypaisa',
     holderName: 'MUHAMMAD USMAN WAQAR KHAN',
+    recipientLabel: 'Edhi',
     maskedNumber: '*******9075',
     qrAsset: 'assets/images/easypaisa_qr.jpg',
     appName: 'easypaisa',

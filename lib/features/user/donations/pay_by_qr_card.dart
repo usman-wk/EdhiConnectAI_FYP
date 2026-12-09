@@ -141,14 +141,23 @@ class PayByQrCard extends StatelessWidget {
               children: [
                 const Text('Money goes to', style: TextStyle(fontSize: 11.5)),
                 const SizedBox(height: 2),
+                Text(
+                  account.recipientLabel,
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                    color: AppColors.reliefGreenDark,
+                  ),
+                ),
+                const SizedBox(height: 4),
                 Row(
                   children: [
                     Expanded(
                       child: Text(
-                        account.holderName,
+                        'Account holder: ${account.holderName}',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.reliefGreenDark,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -191,7 +200,7 @@ class PayByQrCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'How to send $amountText',
+            'How to send your donation',
             style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
@@ -204,7 +213,8 @@ class PayByQrCard extends StatelessWidget {
           _Step(
             2,
             'Check the name shown is ${account.holderName}.',
-            detail: 'If the name is different, stop and do not pay.',
+            detail:
+                'This is the account that collects donations for ${account.recipientLabel}. If easypaisa shows any other name, stop and do not pay.',
           ),
           _Step(3, 'Enter $amountText and confirm with your own PIN.'),
           _Step(

@@ -272,24 +272,31 @@ class CityCountStrip extends StatelessWidget {
   final List<MapEntry<String, int>> counts;
   final String selected;
   final ValueChanged<String> onSelected;
+
+  /// Show an "All cities" chip. Leave it off when a [CityFilterChip] on the
+  /// same screen already offers "All cities", so it appears only once.
+  final bool showAll;
   const CityCountStrip({
     super.key,
     required this.counts,
     required this.selected,
     required this.onSelected,
+    this.showAll = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (counts.isEmpty) return const SizedBox.shrink();
+    // Records without a city are counted under "All cities" only.
+    final named = counts.where((e) => e.key != PakistanCities.notSet).toList();
+    if (named.isEmpty) return const SizedBox.shrink();
     final total = counts.fold<int>(0, (sum, e) => sum + e.value);
     return SizedBox(
       height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          _chip(PakistanCities.all, total),
-          for (final entry in counts) _chip(entry.key, entry.value),
+          if (showAll) _chip(PakistanCities.all, total),
+          for (final entry in named) _chip(entry.key, entry.value),
         ],
       ),
     );

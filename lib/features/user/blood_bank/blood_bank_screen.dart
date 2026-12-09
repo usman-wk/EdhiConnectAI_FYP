@@ -66,9 +66,6 @@ class _BloodBankScreenState extends State<BloodBankScreen>
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
               ),
-              Flexible(
-                child: CityFilterChip(city: city, onChanged: setCity),
-              ),
             ],
           ),
         ),
@@ -89,6 +86,35 @@ class _BloodBankScreenState extends State<BloodBankScreen>
               Tab(icon: Icon(Icons.people_outline, size: 20), text: 'Donors'),
             ],
           ),
+        ),
+        AnimatedBuilder(
+          animation: _tabController,
+          builder: (context, _) => _tabController.index == 1
+              ? const SizedBox.shrink()
+              : Container(
+                  width: double.infinity,
+                  color: AppColors.background,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Row(
+                    children: [
+                      const Text(
+                        'Showing',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: CityFilterChip(
+                          key: const Key('bloodCityChip'),
+                          city: city,
+                          onChanged: setCity,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
         ),
         Expanded(
           child: TabBarView(
@@ -466,16 +492,19 @@ class _UrgentBloodNeedsTab extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      PakistanCities.label(
-                        item.city.isEmpty ? item.hospital : item.city,
+                    if (PakistanCities.normalize(
+                      item.city.isEmpty ? item.hospital : item.city,
+                    ).isNotEmpty)
+                      Text(
+                        PakistanCities.normalize(
+                          item.city.isEmpty ? item.hospital : item.city,
+                        ),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.emergencyRedDark,
+                        ),
                       ),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.emergencyRedDark,
-                      ),
-                    ),
                     const SizedBox(height: 2),
                     Row(
                       children: [
@@ -984,13 +1013,16 @@ class _SearchDonorsTabState extends State<_SearchDonorsTab> {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                PakistanCities.label(d.city),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
+                              if (d.city.trim().isNotEmpty)
+                                Text(
+                                  PakistanCities.normalize(d.city).isEmpty
+                                      ? d.city.trim()
+                                      : PakistanCities.normalize(d.city),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
-                              ),
                               Text(
                                 d.userPhone,
                                 style: const TextStyle(fontSize: 12),

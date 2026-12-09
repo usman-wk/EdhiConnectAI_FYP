@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:edhiconnect_ai/core/constants/payment_accounts.dart';
+import 'package:edhiconnect_ai/core/constants/pakistan_cities.dart';
+import 'package:edhiconnect_ai/core/widgets/city_picker.dart';
 import 'package:edhiconnect_ai/features/user/donations/pay_by_qr_card.dart';
 import 'package:edhiconnect_ai/models/donation.dart';
 import 'package:edhiconnect_ai/services/firestore_service.dart';
@@ -55,13 +57,16 @@ void main() {
       expect(saved.transactionReference, '39124455019');
     });
 
-    test('The same TID cannot be claimed twice, even by another donor', () async {
-      await service.submitDonation(_paid('39124455019'));
-      await expectLater(
-        service.submitDonation(_paid('TID: 3912 4455 019', user: 'donor-2')),
-        throwsA(isA<StateError>()),
-      );
-    });
+    test(
+      'The same TID cannot be claimed twice, even by another donor',
+      () async {
+        await service.submitDonation(_paid('39124455019'));
+        await expectLater(
+          service.submitDonation(_paid('TID: 3912 4455 019', user: 'donor-2')),
+          throwsA(isA<StateError>()),
+        );
+      },
+    );
 
     test('HQ can reject a payment with a reason the donor sees', () async {
       final id = await service.submitDonation(_paid('39124455020'));
@@ -93,9 +98,36 @@ void main() {
       );
       await tester.pump();
       expect(find.byKey(const Key('downloadQr')), findsOneWidget);
-      expect(find.text('How to send PKR 2500'), findsOneWidget);
+      expect(find.text('How to send your donation'), findsOneWidget);
+      expect(find.text('Edhi'), findsOneWidget);
       expect(find.textContaining(account.holderName), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('City strip hides "City not set" and can omit "All cities"', (
+    tester,
+  ) async {
+    final counts = PakistanCities.countBy<String>([
+      'Lahore',
+      'Lahore',
+      'Karachi',
+      '',
+    ], (c) => c);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CityCountStrip(
+            counts: counts,
+            selected: 'Lahore',
+            showAll: false,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining(PakistanCities.notSet), findsNothing);
+    expect(find.textContaining(PakistanCities.all), findsNothing);
+    expect(find.textContaining('Lahore'), findsOneWidget);
+  });
 }
