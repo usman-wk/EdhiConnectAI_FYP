@@ -5,7 +5,7 @@ class FeedbackItem {
   final String userId;
   final String userName;
   final String comments;
-  final int rating; // 1 to 5
+  final int rating;
   final DateTime? createdAt;
 
   const FeedbackItem({

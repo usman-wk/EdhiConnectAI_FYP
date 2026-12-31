@@ -1,0 +1,269 @@
+\chapter{Testing and Evaluation}\label{ch:testing}
+
+This chapter presents the testing and evaluation procedures applied to EdhiConnect AI to verify functional correctness, business-rule compliance, security-rule enforcement, responsive UI behavior, and non-functional performance targets from \chapref{ch:req}. Both manual workflow verification and automated test suites were executed across the Flutter client, Cloud Functions policy module, and Firebase Local Emulator Suite.
+
+\begin{guide}
+Students must test the system both manually and with automated tools. Every
+test case table must have a number and a caption, and must be called in the
+text. Record the \emph{actual} result of every test honestly.
+\end{guide}
+
+\section{Manual Testing}\label{sec:manualtesting}
+
+Manual testing verified end-to-end user journeys, isolated module behaviors, feature completeness, business-rule decision tables, cross-module integrations, and responsive GUI rendering across Citizen, Driver, and Admin HQ portals.
+
+\subsection{System Testing}
+
+System testing validates the complete integrated EdhiConnect AI platform---covering dual-identifier login, emergency intake and triage, HQ dispatch, 60-second driver offer acknowledgement, shared road-route progression, 5-second post-arrival reconciliation, completion, 60-second cancellation, and welfare transactions---as documented in \tabref{tab:st}.
+
+\begin{longtable}{|L{1.4cm}|L{2.8cm}|L{3.0cm}|L{3.2cm}|L{1.9cm}|c|}
+  \caption{System Testing}
+  \label{tab:st} \\ \hline
+  \textbf{Test Case ID} & \textbf{Description} & \textbf{Input} & \textbf{Expected Output} & \textbf{Actual Output} & \textbf{Result} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{Test Case ID} & \textbf{Description} & \textbf{Input} & \textbf{Expected Output} & \textbf{Actual Output} & \textbf{Result} \\ \hline
+  \endhead
+  ST-01 & Citizen registration with CNIC \& phone & Valid name, 13-digit CNIC, PK phone, password $\geq 8$ & Auth account, profile, \texttt{phone\_claims}, and dual \texttt{login\_aliases} created atomically & As expected & Pass \\ \hline
+  ST-02 & Dual-identifier login & CNIC or Phone + matching password & Alias resolved; routed to role dashboard & As expected & Pass \\ \hline
+  ST-03 & Emergency submission & Category, confirmed map pin, callback phone, description & Request saved as \texttt{Pending} with priority and fraud score & As expected & Pass \\ \hline
+  ST-04 & 60-second driver offer & Nearest linked driver online; waiting request & \texttt{IncomingOfferCard} appears; Accept reserves unit \& starts route & As expected & Pass \\ \hline
+  ST-05 & Arrival \& completion & Route reaches destination + 5 s; user/driver confirms & Status advances to \texttt{Arrived}, then \texttt{Completed}; unit becomes \texttt{available} & As expected & Pass \\ \hline
+  ST-06 & Eligible 60 s cancellation & Owner cancels $< 60\text{ s}$ after creation & Status becomes \texttt{Cancelled}; \texttt{emergency\_usage} incremented; unit freed & As expected & Pass \\ \hline
+  ST-07 & Monetary donation with EasyPaisa QR & Amount, method \texttt{easypaisa}, valid unique TID & Donation saved as \texttt{AwaitingVerification}; TID locked in \texttt{payment\_refs} & As expected & Pass \\ \hline
+  ST-08 & Missing person report with photo & Name, age, last-seen place/time, image $\leq 5$ MB & Image compressed to PNG $\leq 256$ KiB; report visible in Citizen \& HQ bulletins & As expected & Pass \\ \hline
+  ST-09 & Unauthorized role escalation & Citizen attempts to register or update \texttt{role = admin} & Write denied by Firestore rules & As expected & Pass \\ \hline
+\end{longtable}
+
+\subsection{Unit Testing}
+
+Unit testing validates individual Dart classes, service functions, and Cloud Functions helpers in isolation.
+
+\textbf{Unit Testing 1:} Identity validation, AI triage heuristics, and bounded photo preparation, as shown in \tabref{tab:ut1}.\\
+\textbf{Testing Objective:} To verify CNIC/phone normalization, clinical priority/duplicate/fraud rules, and PNG compression bounds.
+
+\begin{testtable}{Unit test cases of identity, AI triage, and media codec}{tab:ut1}
+  1. & \texttt{AppUser.isValidCnic} \& \texttt{formatCnic} & \texttt{"3740512345671"}, \texttt{"0000000000000"} & Valid formats accepted; all-zero/malformed rejected & Matches expected & Pass \\ \hline
+  2. & \texttt{AppUser.normalizePhone} & \texttt{"0300-1234567"}, \texttt{"00923001234567"} & Both normalize to \texttt{"+923001234567"} & Matches expected & Pass \\ \hline
+  3. & \texttt{AITriageService.\allowbreak classifyPriority} & ``unconscious victim and severe bleeding'' & Returns \texttt{"Critical P1"} & Returns \texttt{"Critical P1"} & Pass \\ \hline
+  4. & \texttt{AITriageService.\allowbreak detectDuplicate} & Pin $\approx 30\text{ m}$ from active request ($5\text{ min}$ ago) & Returns existing \texttt{REQ-EXISTING-1} & Returns \texttt{REQ-EXISTING-1} & Pass \\ \hline
+  5. & \texttt{AITriageService.\allowbreak assessFraudRisk} & ``just a prank lol'', phone \texttt{"03000000000"} & \texttt{level = "High"}, $\text{score} \geq 0.55$ & \texttt{level = "High"} & Pass \\ \hline
+  6. & \texttt{AITriageService.\allowbreak assessFraudRisk} & Coordinates $(51.5074, -0.1278)$ (UK) & Out-of-jurisdiction reason flagged & Reason flagged & Pass \\ \hline
+  7. & \texttt{PhotoCodec.compress} & Valid PNG/JPEG bytes up to 5 MB & Returns PNG bytes $\leq 256\text{ KiB}$ & Bytes $\leq 256\text{ KiB}$ & Pass \\ \hline
+  8. & \texttt{SelectedPhoto.fromBytes} & Invalid non-image byte array & Throws validation error without crash & Error thrown & Pass \\ \hline
+\end{testtable}
+
+\textbf{Unit Testing 2:} Policy rules, payment TID normalization, route playback, and chatbot logic, as shown in \tabref{tab:ut2}.\\
+\textbf{Testing Objective:} To verify 60-second cancellation windows, 3-strike bans, arrival deadlines, TID validation, and trilingual chat intent routing.
+
+\begin{testtable}{Unit test cases of policies, routing, payments, and chatbot}{tab:ut2}
+  1. & \texttt{EmergencyUsage.\allowbreak canCancel} & Elapsed $59.999\text{ s}$ vs. $60.000\text{ s}$ & True under $60\text{ s}$; False at $\geq 60\text{ s}$ & Matches expected & Pass \\ \hline
+  2. & \texttt{EmergencyUsage.\allowbreak afterCancellation} & 3 cancellations within 24 hours & \texttt{isBanned} True for 24 h; resets after expiry & Matches expected & Pass \\ \hline
+  3. & \texttt{arrivalDeadline()} (\texttt{arrival-policy.mjs}) & \texttt{durationSeconds = 120.2} & Deadline equals $\text{start} + 120200 + 5000\text{ ms}$ & Matches expected & Pass \\ \hline
+  4. & \texttt{PaymentAccount.\allowbreak normalizeTid} & \texttt{"TID: 3912 4455 019"} & Returns \texttt{"39124455019"} & Matches expected & Pass \\ \hline
+  5. & \texttt{PaymentAccount.\allowbreak validateTid} & \texttt{"39124455019"} vs. \texttt{"11111111111"} & Valid returns \texttt{null}; repeated digits rejected & Matches expected & Pass \\ \hline
+  6. & \texttt{RoutePlayback.\allowbreak retimed} & Speed factor $3\times$ vs. invalid $5\times$ & Accepts $1\times, 3\times, 10\times$; rejects $5\times$ & Matches expected & Pass \\ \hline
+  7. & \texttt{AppChatGuide.reply} & ``I need an ambulance immediately!'' & \texttt{isEmergencyIntent = true}, mentions 115 & Matches expected & Pass \\ \hline
+  8. & \texttt{WelfareKnowledge\allowbreak Service.answer} & Roman Urdu / Urdu blood donor query & Matches blood group and city from records & Matches expected & Pass \\ \hline
+\end{testtable}
+
+\subsection{Functional Testing}
+
+Functional testing verifies each system feature from the perspective of Citizen, Driver, and Admin HQ users against the requirements in \tabref{tab:frformat}. \tabref{tab:ft} records the functional test cases.
+
+\begin{longtable}{|L{1.4cm}|L{2.8cm}|L{2.8cm}|L{3.5cm}|L{1.8cm}|c|}
+  \caption{Functional Testing}
+  \label{tab:ft} \\ \hline
+  \textbf{Test Case ID} & \textbf{Functionality} & \textbf{Input} & \textbf{Expected Output} & \textbf{Actual Output} & \textbf{Result} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{Test Case ID} & \textbf{Functionality} & \textbf{Input} & \textbf{Expected Output} & \textbf{Actual Output} & \textbf{Result} \\ \hline
+  \endhead
+  FT-01 & Register Citizen / Driver & Valid CNIC, phone, password & Account created; duplicates rejected & Same & Pass \\ \hline
+  FT-02 & Login with CNIC or Phone & Registered identifier + password & Same UID and role portal loaded & Same & Pass \\ \hline
+  FT-03 & Patient Location Picker & Current GPS or dropped map pin & Confirmed coordinates and readable address saved & Same & Pass \\ \hline
+  FT-04 & Emergency Request & Category, pin, description, phone & Request queued; priority \& risk reasons attached & Same & Pass \\ \hline
+  FT-05 & HQ Unit Creation & Plate, model, map staging pin & Staging snapped to road; unit listed available & Same & Pass \\ \hline
+  FT-06 & Driver Account Linking & Active driver + eligible unit & \texttt{driver\_links} created; driver sees unit & Same & Pass \\ \hline
+  FT-07 & Dispatch \& Offer Flow & Waiting job + nearest unit & Offer sent for 60 s; Accept pairs unit \& job & Same & Pass \\ \hline
+  FT-08 & Donation & TID Lock & Amount, EasyPaisa TID & First claim succeeds; duplicate TID throws error & Same & Pass \\ \hline
+  FT-09 & Blood Bank & Group \texttt{O+}, city filter, urgent need & Matching donors displayed; urgent need saved & Same & Pass \\ \hline
+  FT-10 & Missing Persons & Report + optional PNG image & Published in bulletin and HQ image viewer & Same & Pass \\ \hline
+  FT-11 & HQ User Ban / Unban & 3-strike or manual admin ban & Blocked from emergencies; Unban restores access & Same & Pass \\ \hline
+  FT-12 & Trilingual Chatbot & English, Roman Urdu, Urdu text & Guided app instructions and shortcut chips shown & Same & Pass \\ \hline
+\end{longtable}
+
+\subsection{Business Rules Testing}\label{sec:brtesting}
+
+\begin{guide}
+Business rules are tested using the \textbf{decision table} technique,
+listing conditions, actions, rules, and one test case per rule.
+\end{guide}
+
+Core business policies of EdhiConnect AI were verified using the decision table technique, testing every valid and invalid condition combination.
+
+\textbf{Business Rule 1: Citizen and Driver Login (FR-2),} as shown in \tabref{tab:dt-login} and \tabref{tab:br-login}.\\
+\textbf{Rule:} A user is authenticated and routed to their portal only if the CNIC/phone alias resolves, the Firebase password matches, and the private profile is active (\texttt{isActive = true}).
+
+\begin{table}[H]
+  \centering
+  \caption{Decision table for CNIC/Phone login}
+  \label{tab:dt-login}
+  \begin{tabular}{|L{7.5cm}|c|c|c|c|}
+    \hline
+    \textbf{Conditions / Actions} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} \\ \hline
+    C1: CNIC/phone format valid & N & Y & Y & Y \\ \hline
+    C2: Alias resolves and password matches & -- & N & Y & Y \\ \hline
+    C3: Account profile \texttt{isActive = true} & -- & -- & N & Y \\ \hline
+    A1: Show format validation error & X & & & \\ \hline
+    A2: Reject with invalid credentials error & & X & & \\ \hline
+    A3: Sign out and show disabled-account error & & & X & \\ \hline
+    A4: Load role profile and route to portal & & & & X \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{testtable}{Business rule test cases of login}{tab:br-login}
+  1. & R1: Malformed CNIC & \texttt{"12345"} & Validation error returned & As expected & Pass \\ \hline
+  2. & R2: Wrong password & Valid CNIC + wrong password & Access denied (\texttt{currentUser == null}) & As expected & Pass \\ \hline
+  3. & R3: Disabled account & Active auth + \texttt{isActive = false} & Signed out with Operations notice & As expected & Pass \\ \hline
+  4. & R4: Active valid user & Registered phone + password & Routed to Citizen/Driver portal & As expected & Pass \\ \hline
+\end{testtable}
+
+\textbf{Business Rule 2: Emergency Cancellation and 3-Strike Ban Policy (FR-5),} as shown in \tabref{tab:dt-cancel} and \tabref{tab:br-cancel}.\\
+\textbf{Rule:} An open request can be cancelled by its owner only within 60 seconds of original creation (even if assigned); three cancellations within 24 hours impose a 24-hour request block.
+
+\begin{table}[H]
+  \centering
+  \caption{Decision table for emergency cancellation and ban policy}
+  \label{tab:dt-cancel}
+  \begin{tabular}{|L{7.5cm}|c|c|c|c|}
+    \hline
+    \textbf{Conditions / Actions} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} \\ \hline
+    C1: Request open (\texttt{Pending}--\texttt{Arrived}) & N & Y & Y & Y \\ \hline
+    C2: Elapsed time since \texttt{createdAt} $< 60\text{ s}$ & -- & N & Y & Y \\ \hline
+    C3: Cancellation count in 24 h reaches 3 & -- & -- & N & Y \\ \hline
+    A1: Disable/reject cancellation & X & X & & \\ \hline
+    A2: Cancel request, release unit, stop route & & & X & X \\ \hline
+    A3: Impose 24-hour emergency request ban & & & & X \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{testtable}{Business rule test cases of emergency cancellation}{tab:br-cancel}
+  1. & R1: Terminal request & \texttt{status = Completed} & Cancellation disallowed & As expected & Pass \\ \hline
+  2. & R2: Window expired & Elapsed $= 60\text{ s}$ & Cancellation refused by policy & As expected & Pass \\ \hline
+  3. & R3: 1st/2nd cancel $< 60\text{ s}$ & Elapsed $= 59\text{ s}$, count $< 3$ & Cancelled and unit released & As expected & Pass \\ \hline
+  4. & R4: 3rd cancel in 24 h & Count reaches 3 & Cancelled + 24 h ban applied & As expected & Pass \\ \hline
+\end{testtable}
+
+\textbf{Business Rule 3: 60-Second Driver Dispatch Offer and Auto-Offline Policy (FR-13),} as shown in \tabref{tab:dt-offer} and \tabref{tab:br-offer}.\\
+\textbf{Rule:} Only an available linked driver receives a 60-second offer; accepting within 60 seconds assigns the mission, declining skips the driver for that request, and two consecutive missed offers mark the driver offline.
+
+\begin{table}[H]
+  \centering
+  \caption{Decision table for 60-second driver dispatch offer}
+  \label{tab:dt-offer}
+  \begin{tabular}{|L{7.5cm}|c|c|c|c|}
+    \hline
+    \textbf{Conditions / Actions} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} \\ \hline
+    C1: Driver responds within 60 s & Y & Y & N & N \\ \hline
+    C2: Driver accepts offer & Y & N & -- & -- \\ \hline
+    C3: Consecutive missed offers $\geq 2$ & -- & -- & N & Y \\ \hline
+    A1: Pair request, unit, and road route & X & & & \\ \hline
+    A2: Release unit, skip driver, offer next nearest & & X & X & X \\ \hline
+    A3: Set unit status to \texttt{offline} (auto-offline) & & & & X \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{testtable}{Business rule test cases of driver dispatch offers}{tab:br-offer}
+  1. & R1: Timely accept & Response $< 60\text{ s}$, Accept & Unit marked busy; route started & As expected & Pass \\ \hline
+  2. & R2: Timely decline & Response $< 60\text{ s}$, Decline & Driver skipped; next unit offered & As expected & Pass \\ \hline
+  3. & R3: First missed offer & Timeout $> 60\text{ s}$, miss $= 1$ & Offer marked missed; next offered & As expected & Pass \\ \hline
+  4. & R4: Second consecutive miss & Timeout $> 60\text{ s}$, miss $= 2$ & Unit automatically set \texttt{offline} & As expected & Pass \\ \hline
+\end{testtable}
+
+\textbf{Business Rule 4: Monetary Donation Transaction ID Lock (FR-6),} as shown in \tabref{tab:dt-tid} and \tabref{tab:br-tid}.\\
+\textbf{Rule:} A monetary donation is accepted only if the normalized TID is syntactically valid and has not already been locked in \texttt{payment\_refs}.
+
+\begin{table}[H]
+  \centering
+  \caption{Decision table for monetary donation TID lock}
+  \label{tab:dt-tid}
+  \begin{tabular}{|L{7.5cm}|c|c|c|}
+    \hline
+    \textbf{Conditions / Actions} & \textbf{R1} & \textbf{R2} & \textbf{R3} \\ \hline
+    C1: TID format valid (non-trivial digits) & N & Y & Y \\ \hline
+    C2: \texttt{payment\_refs/\{method\}\_\{tid\}} unused & -- & N & Y \\ \hline
+    A1: Show TID validation error & X & & \\ \hline
+    A2: Reject duplicate TID claim atomically & & X & \\ \hline
+    A3: Lock TID and save donation (\texttt{AwaitingVerification}) & & & X \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{testtable}{Business rule test cases of monetary donation TIDs}{tab:br-tid}
+  1. & R1: Invalid TID & \texttt{"ABC123"} or \texttt{"11111111111"} & Validation error returned & As expected & Pass \\ \hline
+  2. & R2: Duplicate TID & \texttt{"TID: 3912 4455 019"} by 2nd user & Rejected with \texttt{StateError} & As expected & Pass \\ \hline
+  3. & R3: Unique valid TID & \texttt{"39124455019"} & Locked and queued for HQ review & As expected & Pass \\ \hline
+\end{testtable}
+
+\subsection{Integration Testing}
+
+Integration testing verifies cross-module and cross-document interactions across Citizen, Driver, HQ, \texttt{RoutePlayback}, and Cloud Firestore rules, as documented in \tabref{tab:it}.
+
+\begin{testtable}{Integration test cases across modules and portals}{tab:it}
+  1. & Auth $\rightarrow$ Profile $\rightarrow$ Aliases & Register with CNIC \& phone & Atomic commit of user, claim, and 2 aliases & Atomic commit succeeded & Pass \\ \hline
+  2. & Citizen $\rightarrow$ Triage $\rightarrow$ Queue & Submit incident with coordinates & Priority, duplicate, and fraud fields persisted & Fields persisted & Pass \\ \hline
+  3. & HQ $\rightarrow$ Driver Link $\rightarrow$ Unit & Create ambulance \& link driver & \texttt{driver\_links} claim and unit bound; busy protected & Bound & Pass \\ \hline
+  4. & Offer $\rightarrow$ Route $\rightarrow$ Arrival & Driver accepts offer; route ends $+5\text{ s}$ & Incident becomes \texttt{Arrived}, route stops & Reconciled & Pass \\ \hline
+  5. & Arrival $\rightarrow$ Completion $\rightarrow$ Release & Confirm completion on arrived job & Request \texttt{Completed}; unit \texttt{available}; stale safe & Released safely & Pass \\ \hline
+  6. & PhotoPicker $\rightarrow$ Codec $\rightarrow$ Attachment & Upload 5 MB image on report & Re-encoded PNG $\leq 256$ KiB linked via \texttt{firestore-photo:} & Stored & Pass \\ \hline
+\end{testtable}
+
+\subsection{GUI Testing}
+
+GUI testing verified responsive layout rendering without widget overflow across 16 portal screens at phone (320 px, 390 px) and desktop (1280 px) widths via \texttt{test/ui\_layout\_test.dart} and \texttt{test/payment\_qr\_test.dart}, as shown in \tabref{tab:gui}.
+
+\begin{table}[H]
+  \centering
+  \caption{GUI Testing}
+  \label{tab:gui}
+  \begin{tabular}{|L{1.6cm}|L{3.5cm}|L{4.8cm}|L{2.2cm}|c|}
+    \hline
+    \textbf{Test Case ID} & \textbf{Screen / Widget} & \textbf{Expected Behavior} & \textbf{Actual Behavior} & \textbf{Result} \\ \hline
+    GUI-01 & Login \& Register Screens & Renders CNIC/Phone toggle and form cleanly at 320, 390, 1280 px & Zero overflow & Pass \\ \hline
+    GUI-02 & Citizen Home \& Map & Displays greeting, live location, and emergency controls cleanly & Zero overflow & Pass \\ \hline
+    GUI-03 & Emergency Tracker (InProgress \& Arrived) & Renders map route, status steps, and completion action cleanly & Zero overflow & Pass \\ \hline
+    GUI-04 & Donations \& EasyPaisa QR Card & Displays QR, download button, and guide at 320 px and 1280 px & Zero overflow & Pass \\ \hline
+    GUI-05 & Blood Bank \& Missing Persons & Renders tabs, city strips, filters, and form fields cleanly & Zero overflow & Pass \\ \hline
+    GUI-06 & Driver Dashboard & Displays duty toggle, offer card, and unit details cleanly & Zero overflow & Pass \\ \hline
+    GUI-07 & Admin HQ (Dashboard, Map, Fleet, Database) & Renders queues, fleet/driver-link dialogs, and collection inspector cleanly & Zero overflow & Pass \\ \hline
+  \end{tabular}
+\end{table}
+
+\section{Automated Testing}
+
+Automated testing provides repeatable verification of business logic, responsive layouts, Cloud Functions arrival/authentication policies, and direct-client security boundaries without relying on live production user data. Executing the full local verification suite yielded:
+\begin{itemize}
+  \item \textbf{Flutter Static Analysis (\texttt{flutter analyze}):} Passed with 0 warnings or errors.
+  \item \textbf{Flutter Unit and Widget Suite (\texttt{flutter test}):} All \textbf{193 tests passed} across 19 test files (covering identity/CNIC auth, AI triage, ambulance lifecycle policies, 60-second driver offers, NFR latency benchmarks, EasyPaisa QR TID locks, PNG photo codec, registered driver linking, missing-person HQ moderation, trilingual chatbot guidance, and multi-viewport UI layouts).
+  \item \textbf{Firebase Local Emulator Security Suite (\texttt{rules.test.mjs}):} All \textbf{73 Firestore and Storage authorization tests passed} against local emulators, confirming owner isolation, non-escalation, atomic alias/phone/TID locks, offer timeouts, arrival reconciliation, and stale-assignment safety.
+  \item \textbf{Cloud Functions Suite (\texttt{npm test --prefix functions}):} All \textbf{12 Node.js tests passed} covering phone-login rate limits/validation and arrival-deadline invariants.
+  \item \textbf{Documentation Integrity Check (\texttt{check-documentation.mjs}):} Verified valid relative Markdown links across the repository documentation set.
+\end{itemize}
+
+\subsection{Tools Used}
+
+\tabref{tab:tools} summarizes the automated testing tools, target scope, and verified results.
+
+\begin{table}[H]
+  \centering
+  \caption{Tools used for automated testing}
+  \label{tab:tools}
+  \begin{tabular}{|L{3.0cm}|L{4.2cm}|L{4.0cm}|L{2.8cm}|}
+    \hline
+    \textbf{Tool Name} & \textbf{Tool Description} & \textbf{Applied on} & \textbf{Results} \\ \hline
+    \texttt{flutter test} & Flutter unit and widget test runner & 19 test files (\texttt{test/*.dart}): triage, policies, UI layouts, NFR benchmarks & 193 / 193 passed \\ \hline
+    \texttt{flutter analyze} & Dart static analyzer and lint checker (\texttt{analysis\_options.yaml}) & Entire \texttt{lib/} and \texttt{test/} codebase & 0 issues found \\ \hline
+    Firebase Local Emulator + \texttt{@firebase/rules-unit-testing} & Isolated Firestore (port 8085) and Storage (port 9199) rules test runner & \texttt{firestore.rules}, \texttt{storage.rules} via \texttt{rules.test.mjs} & 73 / 73 passed \\ \hline
+    Node.js Test Runner (\texttt{node --test}) & Built-in Node.js test harness for ESM backend modules & \texttt{phone-login.test.mjs}, \texttt{arrival-policy.test.mjs} & 12 / 12 passed \\ \hline
+  \end{tabular}
+\end{table}

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-/// A city users can pick, with an approximate centre for GPS matching.
 class PakCity {
   final String name;
   final String province;
@@ -16,17 +15,13 @@ class PakCity {
   ]);
 }
 
-/// Fixed list so "Lahore", "lahore" and "LHR" all group as one city.
 class PakistanCities {
   PakistanCities._();
 
-  /// The app's default map location and the blood form's historic default.
   static const defaultCity = 'Abbottabad';
 
-  /// Filter value meaning "show every city".
   static const all = 'All cities';
 
-  /// Label for records saved before cities existed.
   static const notSet = 'City not set';
 
   static const List<PakCity> cities = [
@@ -90,7 +85,6 @@ class PakistanCities {
     return null;
   }
 
-  /// Maps free text ("lahore ", "LHR", "Lahore Cantt") onto the list, or ''.
   static String normalize(String? raw) {
     final text = (raw ?? '').trim().toLowerCase();
     if (text.isEmpty) return '';
@@ -99,7 +93,6 @@ class PakistanCities {
         return city.name;
       }
     }
-    // "Lahore Cantt", "Karachi, Sindh", "G-9, Islamabad"
     final words = text
         .split(RegExp(r'[^a-z.]+'))
         .where((w) => w.isNotEmpty)
@@ -113,13 +106,11 @@ class PakistanCities {
     return '';
   }
 
-  /// Display label for a stored city value.
   static String label(String? stored) {
     final city = normalize(stored);
     return city.isEmpty ? notSet : city;
   }
 
-  /// Nearest listed city within [maxKm] of a GPS point, or null.
   static String? nearest(double lat, double lng, {double maxKm = 60}) {
     if (!lat.isFinite || !lng.isFinite || (lat == 0 && lng == 0)) {
       return null;
@@ -136,11 +127,9 @@ class PakistanCities {
     return best != null && bestKm <= maxKm ? best.name : null;
   }
 
-  /// Nearest city for a point, else a city named in [address], else ''.
   static String fromLocation(double lat, double lng, {String address = ''}) =>
       nearest(lat, lng) ?? normalize(address);
 
-  /// Groups counts by city label ("Lahore 12 · Karachi 8"), biggest first.
   static List<MapEntry<String, int>> countBy<T>(
     Iterable<T> items,
     String Function(T) cityOf,
@@ -158,7 +147,6 @@ class PakistanCities {
     return entries;
   }
 
-  /// True when [stored] belongs under filter [selected].
   static bool matches(String? stored, String selected) {
     if (selected == all) return true;
     return label(stored) == selected;

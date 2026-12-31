@@ -129,7 +129,6 @@ class _MissingPersonsScreenState extends State<MissingPersonsScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // Banner
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -218,7 +217,6 @@ class _MissingPersonsScreenState extends State<MissingPersonsScreen> {
               ),
               const SizedBox(height: 12),
 
-              // Filter Chips
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
@@ -238,7 +236,6 @@ class _MissingPersonsScreenState extends State<MissingPersonsScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Report Cards List
               if (filteredReports.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(40),
@@ -275,7 +272,7 @@ class _MissingPersonsScreenState extends State<MissingPersonsScreen> {
                   (report) => _buildReportCard(context, report, firestore),
                 ),
 
-              const SizedBox(height: 80), // Extra space for FAB
+              const SizedBox(height: 80),
             ],
           );
         },

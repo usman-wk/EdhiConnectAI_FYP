@@ -25,7 +25,6 @@ class EmergencyContactsSheet extends StatefulWidget {
 }
 
 class _EmergencyContactsSheetState extends State<EmergencyContactsSheet> {
-  // Pre-seeded with user's initial contacts matching SDD Figure 11
   final List<EmergencyContact> _contacts = [
     const EmergencyContact(
       id: 'c1',

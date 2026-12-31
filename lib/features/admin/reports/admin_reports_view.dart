@@ -214,7 +214,6 @@ class AdminReportsView extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
 
-                // Metrics Grid
                 LayoutBuilder(
                   builder: (context, constraints) => GridView.count(
                     crossAxisCount: constraints.maxWidth < 650 ? 1 : 2,

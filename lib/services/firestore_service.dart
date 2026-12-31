@@ -40,7 +40,6 @@ class NearestAmbulanceResult {
   final double distanceKm;
   final int etaMinutes;
 
-  /// True when the driver was offered the job and must accept within 60 s.
   final bool awaitingAcknowledgement;
 
   const NearestAmbulanceResult({
@@ -81,7 +80,6 @@ class UrgentBloodNeed {
   final String userId;
   final String status;
 
-  /// City of the hospital ('' for older records).
   final String city;
 
   bool isOwnedBy(String id) => id.isNotEmpty && id == userId;
@@ -136,7 +134,6 @@ class UrgentBloodNeed {
 }
 
 class FirestoreService extends ChangeNotifier {
-  /// Fleet playback is managed by Operations.
   static const simulatedFleetEnabled = true;
   static const offersCollection = 'dispatch_offers';
   final bool automaticSimulation;
@@ -146,7 +143,6 @@ class FirestoreService extends ChangeNotifier {
   FirebaseFirestore? _firestore;
   int _localIdSequence = 0;
 
-  /// The service clock (injectable in tests); UI countdowns use it too.
   DateTime get clockNow => _now();
 
   bool get isLiveFirebase =>
@@ -164,7 +160,6 @@ class FirestoreService extends ChangeNotifier {
     return '$prefix-$time$sequence';
   }
 
-  // In-memory mock storage for rapid testing & fallback
   final List<EmergencyRequest> _mockRequests = [];
   final List<Donation> _mockDonations = [];
   final List<BloodDonor> _mockBloodDonors = [];
@@ -201,7 +196,6 @@ class FirestoreService extends ChangeNotifier {
       StreamController<List<AuditEvent>>.broadcast();
   final Map<String, StreamSubscription<LatLng>> _liveLocationSubscriptions = {};
 
-  // Driver acknowledgement offers (see firestore_dispatch_offers.dart).
   final List<DispatchOffer> _mockOffers = [];
   final Map<String, DispatchOffer> _liveOffers = {};
   final Map<String, EmergencyRequest> _ownOpenRequests = {};
@@ -234,7 +228,6 @@ class FirestoreService extends ChangeNotifier {
   StreamSubscription? _empSub;
   StreamSubscription? _centersSub;
 
-  // Unique instance session ID to identify which tab is the authoritative simulation runner
   static final String _localSessionId =
       'session_${DateTime.now().microsecondsSinceEpoch}';
 
@@ -260,7 +253,6 @@ class FirestoreService extends ChangeNotifier {
   double get simulationSpeed => _simulationSpeed;
   String? simulationError(String employeeId) => _simulationErrors[employeeId];
 
-  // A denied Firestore listener closes. Restart after the active profile loads.
   void bindSession(String? userId, {String? role}) {
     if (!isLiveFirebase || (_sessionUserId == userId && _sessionRole == role)) {
       return;
@@ -321,10 +313,8 @@ class FirestoreService extends ChangeNotifier {
     if (DefaultFirebaseOptions.isConfigured) {
       try {
         _firestore = FirebaseFirestore.instance;
-        // Existing project data must never be deleted during startup.
       } catch (e) {
         debugPrint('Firestore initialization notice: $e');
-        // Only seed mock data if running in headless unit tests
         if (!kIsWeb) {
           _seedMockData();
         }
@@ -508,7 +498,6 @@ class FirestoreService extends ChangeNotifier {
     }
   }
 
-  /// Purges sample/mock documents from Firestore
   Future<void> purgeMockDataFromFirestore() async {
     if (_firestore == null) {
       return;
@@ -574,7 +563,6 @@ class FirestoreService extends ChangeNotifier {
     }
   }
 
-  /// Completely wipes all data across all collections in Firestore
   Future<void> wipeAllDataFromFirestore() async {
     if (_firestore == null) {
       return;
@@ -1015,8 +1003,6 @@ class FirestoreService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ================= Requests =================
-
   Stream<List<EmergencyRequest>> getRequestsStream() async* {
     if (isLiveFirebase) {
       yield* _firestore!
@@ -1234,12 +1220,10 @@ class FirestoreService extends ChangeNotifier {
     if (req.hasOffer &&
         req.offerAt != null &&
         _now().isBefore(req.offerAt!.add(DispatchOffer.window))) {
-      return null; // A driver is still being asked.
+      return null;
     }
     final destination = LatLng(reqLat, reqLng);
     final request = req;
-    // Non-HQ apps can only offer to units that have a driver to press Accept;
-    // driverless units are started by HQ, which can create their road route.
     final linkedOnly = isLiveFirebase && _sessionRole != AppRoles.admin;
     final candidates = offerCandidates(request, linkedOnly: linkedOnly);
     if (candidates.isEmpty) {
@@ -1247,7 +1231,6 @@ class FirestoreService extends ChangeNotifier {
         (e) => e.hasValidLocation && (!linkedOnly || e.needsAcknowledgement),
       );
       if (anyFree && request.skippedEmployeeIds.isNotEmpty) {
-        // Everyone nearby already passed: alert HQ and ask again, nearest first.
         await _restartOfferRound(request);
       }
       return null;
@@ -1276,7 +1259,6 @@ class FirestoreService extends ChangeNotifier {
               1,
         );
       } catch (error) {
-        // Another client may have reserved this unit or changed this request.
         final current = await getRequestStream(requestId).first;
         if (current == null ||
             ![
@@ -1297,9 +1279,6 @@ class FirestoreService extends ChangeNotifier {
     return null;
   }
 
-  /// Authorized admin client processes the shared queue; citizens cannot write
-  /// fleet reservations. Multiple admin clients are safe through assignRequest's
-  /// atomic request/unit checks. A server worker is needed for unattended use.
   Future<void> dispatchQueuedRequests() async {
     if (_disposed ||
         _autoDispatchBusy ||
@@ -1350,7 +1329,7 @@ class FirestoreService extends ChangeNotifier {
           continue;
         }
         if (request.hasOffer) {
-          continue; // Waiting for a driver to answer; timeouts move it on.
+          continue;
         }
         try {
           await autoDispatchNearestAmbulance(request.requestId);
@@ -1401,19 +1380,16 @@ class FirestoreService extends ChangeNotifier {
       }
     }
 
-    // AI Prioritization classification (Increment 3)
     final priority = AITriageService.classifyPriority(
       emergencyType: request.emergencyType,
       description: request.description,
     );
 
-    // AI Duplicate Detection (Proposal Module 9)
     final duplicateMatch = AITriageService.detectDuplicate(
       newLoc: request.location,
       activeRequests: comparisonRequests,
     );
 
-    // AI Fraud & Prank Detection (Security & Integrity Engine)
     final fraudAssessment = AITriageService.assessFraudRisk(
       description: request.description,
       userPhone: request.userPhone,
@@ -1421,8 +1397,6 @@ class FirestoreService extends ChangeNotifier {
       recentRequests: comparisonRequests,
     );
 
-    // Citizens create Pending only. The authorized admin dispatcher reserves
-    // available units; offline tests use the same transactional assignment path.
     NearestAmbulanceResult? nearest;
 
     final newRequest = request.copyWith(
@@ -1467,8 +1441,6 @@ class FirestoreService extends ChangeNotifier {
             !const ['unavailable', 'deadline-exceeded'].contains(error.code)) {
           rethrow;
         }
-        // Keep the SOS visible and retryable even when a web client loses its
-        // connection. Native Firestore also keeps its own durable write queue.
         _pendingEmergencyWrites[requestId] = newRequest;
         _mockRequests.removeWhere((item) => item.requestId == requestId);
         _mockRequests.insert(0, newRequest);
@@ -1542,7 +1514,6 @@ class FirestoreService extends ChangeNotifier {
           details: 'Offline SOS synchronized with operations center',
         );
       } catch (_) {
-        // Keep remaining records queued for the next retry.
       }
     }
     _broadcastAll();
@@ -1872,7 +1843,6 @@ class FirestoreService extends ChangeNotifier {
     );
   }
 
-  /// Manually clears a flagged emergency request as verified by the human dispatcher.
   Future<void> verifyEmergencyRequest(String requestId) async {
     if (isLiveFirebase) {
       await _firestore!
@@ -1911,7 +1881,6 @@ class FirestoreService extends ChangeNotifier {
     );
   }
 
-  /// Admin rejection also freezes movement and releases only this assignment.
   Future<void> rejectFraudEmergencyRequest(
     String requestId, {
     String reason = 'Flagged as fake/prank call',
@@ -1994,8 +1963,6 @@ class FirestoreService extends ChangeNotifier {
       );
     }
 
-    // Obtain a usable road route BEFORE reserving either request or ambulance.
-    // A routing failure must not leave a busy unit stuck on an assigned job.
     final simulationSpeed = _simulationSpeed;
     final route = automaticSimulation
         ? await _loadSimulationRoute(
@@ -2058,7 +2025,6 @@ class FirestoreService extends ChangeNotifier {
           'pendingOfferAt': null,
         });
         if (staleOfferId != null && staleOfferId.isNotEmpty) {
-          // HQ overrode a waiting offer: close it without a penalty.
           transaction.update(
             _firestore!.collection(offersCollection).doc(staleOfferId),
             {
@@ -2067,7 +2033,6 @@ class FirestoreService extends ChangeNotifier {
             },
           );
         }
-        // New shared journey replaces the previous patient's route atomically.
         transaction.set(_firestore!.collection('route_demos').doc(employeeId), {
           'requestId': requestId,
           'userId': data['userId'],
@@ -2128,7 +2093,6 @@ class FirestoreService extends ChangeNotifier {
           }
         }
 
-        // Mark assigned driver as busy
         final empIdx = _mockEmployees.indexWhere(
           (e) => e.employeeId == employeeId,
         );
@@ -2169,7 +2133,6 @@ class FirestoreService extends ChangeNotifier {
     );
   }
 
-  // ================= Shared simulated fleet journeys =================
   bool isTransitActive(String employeeId) =>
       _routeDemos[employeeId]?.movingAt(_now()) ?? false;
   bool isTransitPaused(String employeeId) =>
@@ -2244,7 +2207,6 @@ class FirestoreService extends ChangeNotifier {
     });
   }
 
-  /// Any authorized mission viewer can commit arrival after the five-second dwell.
   Future<void> reconcileSimulations() async {
     if (_disposed ||
         (isLiveFirebase && !_routesLoaded) ||
@@ -2276,7 +2238,6 @@ class FirestoreService extends ChangeNotifier {
     if (isLiveFirebase && _sessionRole != AppRoles.admin) {
       return;
     }
-    // Resume older active assignments which did not yet have a saved road journey.
     final jobs = isLiveFirebase
         ? _simulationRequests.values.toList()
         : _mockRequests
@@ -2322,9 +2283,6 @@ class FirestoreService extends ChangeNotifier {
     }
   }
 
-  // Older records lacked activeRequestId. Repair only an unambiguous busy
-  // unit's one active job; never guess between multiple patients or overwrite
-  // a new reservation. This also lets arrived legacy jobs be released safely.
   Future<void> _repairLegacyAssignmentLinks() async {
     if (_repairingAssignmentLinks) {
       return;
@@ -2668,7 +2626,6 @@ class FirestoreService extends ChangeNotifier {
     }
   }
 
-  // Compatibility with earlier map controls; stopping now pauses, not teleports.
   Future<void> stopAutomaticRoadTransit(String employeeId) =>
       pauseOrResumeTransit(employeeId);
 
@@ -2703,7 +2660,6 @@ class FirestoreService extends ChangeNotifier {
         if (clearHeartbeat) 'transitRunnerSession': null,
         if (clearHeartbeat) 'transitLastHeartbeat': null,
       };
-      // A denied write must never appear as confirmed live GPS.
       await _firestore!
           .collection(AppConstants.employeesCollection)
           .doc(employeeId)
@@ -2800,8 +2756,6 @@ class FirestoreService extends ChangeNotifier {
     }
   }
 
-  /// Tracks the on-duty session, including the dashboard. Web tracking requires
-  /// an open foreground tab; mobile background tracking needs a native service.
   void startLiveDriverLocation(String employeeId) {
     if (simulatedFleetEnabled) {
       return;
@@ -2834,7 +2788,6 @@ class FirestoreService extends ChangeNotifier {
             debugPrint('Driver GPS unavailable: $error');
           },
         );
-    // Fresh stationary fixes are essential: position streams may emit only on movement.
     _gpsPollers[employeeId] = Timer.periodic(const Duration(seconds: 20), (
       _,
     ) async {
@@ -3029,8 +2982,6 @@ class FirestoreService extends ChangeNotifier {
     );
   }
 
-  // ================= Donations =================
-
   Stream<List<Donation>> getDonationsStream({String? userId}) async* {
     if (isLiveFirebase) {
       Query<Map<String, dynamic>> query = _firestore!.collection('donations');
@@ -3102,8 +3053,6 @@ class FirestoreService extends ChangeNotifier {
       );
       final tid = newDonation.transactionReference.trim();
       if (tid.isNotEmpty) {
-        // One lock document per payment: a second claim of the same TID is an
-        // update, which the rules refuse, so the whole batch fails.
         batch.set(
           db
               .collection(paymentRefsCollection)
@@ -3152,11 +3101,9 @@ class FirestoreService extends ChangeNotifier {
 
   static const paymentRefsCollection = 'payment_refs';
 
-  /// Lock id for a provider's transaction, e.g. "easypaisa_39124455019".
   static String paymentRefId(String provider, String tid) =>
       '${provider.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}_${tid.toUpperCase()}';
 
-  /// HQ rejects a payment it could not find in the account statement.
   Future<void> rejectDonation(String donationId, String reason) async {
     final note = reason.trim().isEmpty
         ? 'Transaction ID not found in the account.'
@@ -3228,8 +3175,6 @@ class FirestoreService extends ChangeNotifier {
       details: 'Donation verified and receipt finalized',
     );
   }
-
-  // ================= Blood Donors & Needs =================
 
   int get bloodDonorCount => _mockBloodDonors.length;
 
@@ -3481,7 +3426,6 @@ class FirestoreService extends ChangeNotifier {
     }
   }
 
-  // ================= AI Chatbot =================
   final Map<String, List<String>> _chatHistory = {};
   String get _chatThreadId => _sessionUserId ?? 'local_demo';
 
@@ -3561,7 +3505,6 @@ class FirestoreService extends ChangeNotifier {
               .map(MissingPersonReport.fromFirestore)
               .toList();
         } catch (_) {
-          /* Failed lookup is not an empty result. */
         }
       } else {
         missingReports = List.of(_mockMissingPersons);
@@ -3578,7 +3521,6 @@ class FirestoreService extends ChangeNotifier {
               .timeout(const Duration(seconds: 2));
           ownRequests = saved.docs.map(EmergencyRequest.fromFirestore).toList();
         } catch (_) {
-          /* Keep failed lookups distinct from no open request. */
         }
       } else {
         ownRequests = _mockRequests.where((r) => r.userId == threadId).toList();
@@ -3595,7 +3537,6 @@ class FirestoreService extends ChangeNotifier {
               .timeout(const Duration(seconds: 2));
           bloodNeeds = saved.docs.map((d) => d.data()).toList();
         } catch (_) {
-          /* Do not invent availability when a lookup fails. */
         }
       } else {
         bloodNeeds = _mockBloodNeeds.map((n) => n.toMap()).toList();
@@ -3622,7 +3563,6 @@ class FirestoreService extends ChangeNotifier {
               .timeout(const Duration(seconds: 2));
           donors = result.docs.map(BloodDonor.fromFirestore).toList();
         } catch (_) {
-          /* Keep the direct workflow answer when lookup is unavailable. */
         }
       } else {
         donors = List.of(_mockBloodDonors);
@@ -3692,8 +3632,6 @@ class FirestoreService extends ChangeNotifier {
     ].reversed.take(8).toList().reversed.toList();
   }
 
-  // ================= Feedback =================
-
   Stream<List<FeedbackItem>> getFeedbackStream() async* {
     yield List.unmodifiable(_mockFeedback);
     yield* _feedbackController.stream;
@@ -3727,8 +3665,6 @@ class FirestoreService extends ChangeNotifier {
       _broadcastAll();
     }
   }
-
-  // ================= Centers & Staff =================
 
   Future<bool> completeDriverResponse(
     String requestId,
@@ -3839,8 +3775,6 @@ class FirestoreService extends ChangeNotifier {
         final employeeIndex = _mockEmployees.indexWhere(
           (e) => e.employeeId == employee!.employeeId,
         );
-        // Commit the in-memory equivalent together, before any asynchronous
-        // audit/notification work. A simultaneous confirmation is a no-op.
         _mockRequests[index] = request.copyWith(
           status: EmergencyStatus.completed,
           updatedAt: _now(),
@@ -4257,7 +4191,6 @@ class FirestoreService extends ChangeNotifier {
     return id;
   }
 
-  /// Road positions are prepared first; one atomic batch adds the entire group.
   Future<List<Employee>> generateRandomDrivers({
     required int count,
     required LatLng stagingPoint,
@@ -4436,8 +4369,6 @@ class FirestoreService extends ChangeNotifier {
     return id;
   }
 
-  // ================= User & Driver Management =================
-
   Stream<Map<String, EmergencyUsage>> watchAllEmergencyUsage() async* {
     if (isLiveFirebase) {
       yield* _firestore!
@@ -4466,7 +4397,6 @@ class FirestoreService extends ChangeNotifier {
   Future<void> unbanEmergencyUser(String userId) async {
     _requireAdmin();
     if (isLiveFirebase) {
-      // Keep history for the review highlight, but restart the counting window.
       await _firestore!.collection('emergency_usage').doc(userId).set({
         'banStartedAt': null,
         'adminBanned': false,
@@ -4621,7 +4551,6 @@ class FirestoreService extends ChangeNotifier {
         if (aliases.any((a) => a.exists)) {
           throw StateError('This CNIC or phone number is already registered.');
         }
-        // A separate Auth instance preserves the administrator's session.
         secondary = await Firebase.initializeApp(
           name: 'admin-create-$opaque',
           options: Firebase.app().options,
@@ -4920,7 +4849,6 @@ class FirestoreService extends ChangeNotifier {
   ) async* {
     _checkAdminCollection(collection);
     if (isLiveFirebase) {
-      // Bound listener cost; use an exact document ID to inspect older records.
       yield* _firestore!
           .collection(collection)
           .orderBy(FieldPath.documentId)
@@ -5046,7 +4974,6 @@ class FirestoreService extends ChangeNotifier {
         tx.set(ref, data);
       });
     } else {
-      // The editor uses the real database. Avoid pretending unsupported demo writes succeeded.
       throw StateError('Connect Firebase to edit database records.');
     }
     await _logAudit(
@@ -5146,8 +5073,6 @@ class FirestoreService extends ChangeNotifier {
       isAvailable ? 'available' : 'offline',
     );
   }
-
-  // ================= Missing Persons =================
 
   Stream<List<MissingPersonReport>> getMissingPersonsStream() async* {
     if (isLiveFirebase) {

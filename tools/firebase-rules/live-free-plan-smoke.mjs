@@ -1,5 +1,3 @@
-// Creates one temporary citizen to check the live free-plan configuration,
-// then removes every test record and the temporary Authentication account.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomBytes, randomInt} from 'node:crypto';

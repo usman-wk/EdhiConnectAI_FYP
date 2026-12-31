@@ -118,7 +118,7 @@ void main() {
             latitude: 51.5074,
             longitude: -0.1278,
             address: 'London, UK',
-          ), // Outside PK bounds
+          ),
         );
 
         expect(assessment.level, isIn(['Medium', 'High']));
@@ -215,14 +215,12 @@ void main() {
     test(
       'Nearest ambulance detection and auto-dispatch allocates closest unit',
       () async {
-        // Emergency near Sajid Mehmood (driver_mock_2: 34.1820, 73.2260)
         final nearest = service.findNearestAvailableAmbulance(34.1825, 73.2265);
         expect(nearest, isNotNull);
         expect(nearest!.employee.employeeId, 'driver_mock_2');
         expect(nearest.distanceKm, lessThan(0.5));
         expect(nearest.etaMinutes, greaterThanOrEqualTo(1));
 
-        // Submit emergency request with autoAssignNearest = true
         final reqId = await service.submitEmergencyRequest(
           EmergencyRequest(
             requestId: '',
@@ -242,8 +240,6 @@ void main() {
           autoAssignNearest: true,
         );
 
-        // The nearest driver has an account, so they are offered the job and
-        // must acknowledge it before the request is assigned.
         final offered = (await service.getRequestsStream().first).firstWhere(
           (r) => r.requestId == reqId,
         );
@@ -257,14 +253,12 @@ void main() {
         expect(assignedReq.assignedEmployeeId, 'driver_mock_2');
         expect(assignedReq.assignedEmployeeName, contains('Sajid Mehmood'));
 
-        // Verify driver_mock_2 status was updated to busy
         final drivers = service.getAllEmployees();
         final assignedDriver = drivers.firstWhere(
           (d) => d.employeeId == 'driver_mock_2',
         );
         expect(assignedDriver.status, 'busy');
 
-        // Complete each saved dispatch stage before releasing the driver.
         await service.updateRequestStatus(reqId, EmergencyStatus.inProgress);
         await service.updateRequestStatus(reqId, EmergencyStatus.arrived);
         await service.updateRequestStatus(reqId, EmergencyStatus.completed);
@@ -281,11 +275,10 @@ void main() {
       () async {
         final initialCount = service.getAllEmployees().length;
 
-        // 1. Manually add a driver stationed at Ayub Medical Complex (34.2050, 73.2380)
         final newDriverId = await service.addEmployee(
           const Employee(
             employeeId: 'driver_custom_99',
-            userId: '', // Ambulance added before linking a registered account.
+            userId: '',
             name: 'Rashid Mahmood',
             phone: '03001239999',
             vehicleNumber: 'EDHI-AMB-999',
@@ -302,7 +295,6 @@ void main() {
         final allEmployees = service.getAllEmployees();
         expect(allEmployees.length, initialCount + 1);
 
-        // Verify the driver is available and has correct coordinates
         final addedDriver = allEmployees.firstWhere(
           (e) => e.employeeId == 'driver_custom_99',
         );
@@ -313,12 +305,10 @@ void main() {
         expect(addedDriver.batteryFuel, 98);
         expect(addedDriver.status, 'available');
 
-        // 2. Verify added driver is selected as nearest ambulance for emergency at 34.2052, 73.2382
         final nearest = service.findNearestAvailableAmbulance(34.2052, 73.2382);
         expect(nearest, isNotNull);
         expect(nearest!.employee.employeeId, 'driver_custom_99');
 
-        // 3. Admin assigns driver manually to an emergency request
         await service.assignRequest(
           requestId: 'REQ-101',
           employeeId: addedDriver.employeeId,
@@ -330,13 +320,11 @@ void main() {
         expect(req101.status, EmergencyStatus.assigned);
         expect(req101.assignedEmployeeId, 'driver_custom_99');
 
-        // Verify driver status became busy
         final updatedDriver = service.getAllEmployees().firstWhere(
           (e) => e.employeeId == 'driver_custom_99',
         );
         expect(updatedDriver.status, 'busy');
 
-        // Busy units cannot be decommissioned before their response is complete.
         await expectLater(
           service.deleteEmployee('driver_custom_99'),
           throwsStateError,
@@ -347,7 +335,6 @@ void main() {
         );
         await service.updateRequestStatus('REQ-101', EmergencyStatus.arrived);
         await service.updateRequestStatus('REQ-101', EmergencyStatus.completed);
-        // 4. Admin deletes/decommissions the released driver.
         await service.deleteEmployee('driver_custom_99');
         expect(
           service.getAllEmployees().any(
@@ -359,14 +346,12 @@ void main() {
     );
 
     test('LocationService: Computes accurate forward bearing azimuth', () {
-      // Due North: bearing should be ~0 degrees
       final bearingNorth = LocationService.calculateBearing(
         const LatLng(34.0, 73.0),
         const LatLng(35.0, 73.0),
       );
       expect(bearingNorth, closeTo(0.0, 1.0));
 
-      // Due East: bearing should be ~90 degrees
       final bearingEast = LocationService.calculateBearing(
         const LatLng(34.0, 73.0),
         const LatLng(34.0, 74.0),
@@ -384,7 +369,6 @@ void main() {
           const LatLng(34.2010, 73.2330),
         ];
 
-        // Vehicle is currently near waypoint 2 (34.1991, 73.2311)
         const currentPos = LatLng(34.1991, 73.2311);
         final trimmed = LocationService.trimRouteAhead(route, currentPos);
 
@@ -412,13 +396,12 @@ void main() {
             transitRunnerSession: 'other_tab_session_999',
             transitLastHeartbeat:
                 DateTime.now().millisecondsSinceEpoch -
-                500, // 500ms ago (fresh)
+                500,
           ),
         );
 
         expect(service.isTransitActive(driverId), isFalse);
 
-        // Clean up
         await service.deleteEmployee(driverId);
         service.dispose();
       },
@@ -429,7 +412,6 @@ void main() {
       () async {
         final service = FirestoreService(automaticSimulation: false);
 
-        // Submit an emergency that triggers high fraud score
         final prankReq = EmergencyRequest(
           requestId: '',
           userId: 'prankster_user',
@@ -451,7 +433,6 @@ void main() {
         final requests = await service.getRequestsStream().first;
         final submitted = requests.firstWhere((r) => r.requestId == reqId);
 
-        // High fraud calls MUST NOT be auto-assigned to ambulances
         expect(submitted.fraudRiskLevel, 'High');
         expect(submitted.status, EmergencyStatus.pending);
         expect(submitted.assignedEmployeeId, isNull);
@@ -466,7 +447,6 @@ void main() {
           throwsA(isA<StateError>()),
         );
 
-        // Dispatcher verifies the call
         await service.verifyEmergencyRequest(reqId);
         final verifiedRequests = await service.getRequestsStream().first;
         final verified = verifiedRequests.firstWhere(
@@ -518,7 +498,6 @@ void main() {
       () async {
         final service = FirestoreService(automaticSimulation: false);
 
-        // Pinpointed location near Supply Chowk (34.1986, 73.2312)
         final nearestSupply = service.findNearestAvailableAmbulance(
           34.1986,
           73.2312,
@@ -528,7 +507,6 @@ void main() {
         expect(nearestSupply.distanceKm, greaterThan(0.0));
         expect(nearestSupply.etaMinutes, greaterThanOrEqualTo(2));
 
-        // Submit pinpointed emergency with auto-assign enabled
         final req = EmergencyRequest(
           requestId: '',
           userId: 'pinpoint_user',
@@ -562,7 +540,6 @@ void main() {
           contains(nearestSupply.employee.vehicleNumber),
         );
 
-        // Verify the allocated driver is now marked busy
         final assignedDriver = service.getAllEmployees().firstWhere(
           (e) => e.employeeId == nearestSupply.employee.employeeId,
         );

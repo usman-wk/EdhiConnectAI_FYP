@@ -11,8 +11,6 @@ class InteractiveMapWidget extends StatefulWidget {
   final List<Marker> markers;
   final List<Polyline> polylines;
 
-  /// Explicit route-to-unit links prevent nearby vehicles from stealing a
-  /// route's animated origin on crowded operations maps.
   final Map<Polyline, Key> polylineMarkerKeys;
   final Offset focusOffset;
   final void Function(LatLng)? onTap;
@@ -40,10 +38,8 @@ class _InteractiveMapWidgetState extends State<InteractiveMapWidget>
     with TickerProviderStateMixin {
   late final MapController _mapController;
 
-  // Active smooth marker interpolation tracks keyed by Marker.key
   final Map<Key, _MarkerTrack> _markerTracks = {};
 
-  // Smooth camera panning
   AnimationController? _cameraAnimController;
   bool _userInteracted = false;
   bool _humanitarianTiles = false;
@@ -60,21 +56,17 @@ class _InteractiveMapWidgetState extends State<InteractiveMapWidget>
     super.didUpdateWidget(oldWidget);
     _syncMarkerTracks(widget.markers);
 
-    // Compute center delta in meters
     final distMeters = _calculateDistanceInMeters(
       oldWidget.center,
       widget.center,
     );
 
-    // If target changed by more than 75m or zoom changed, this is an explicit camera refocus:
-    // auto-recenter and reset _userInteracted so the camera always moves to the requested target!
     if (distMeters > 75.0 ||
         oldWidget.zoom != widget.zoom ||
         oldWidget.focusOffset != widget.focusOffset) {
       _userInteracted = false;
       _animatedMapMove(widget.center, widget.zoom);
     } else if (distMeters >= 25.0) {
-      // Vehicle movement: follow only if user is not currently panning manually
       if (!_userInteracted) {
         _animatedMapMove(widget.center, widget.zoom);
       }
@@ -114,7 +106,6 @@ class _InteractiveMapWidgetState extends State<InteractiveMapWidget>
       }
     }
 
-    // Clean up tracks for removed markers
     final removedKeys = _markerTracks.keys
         .where((k) => !activeKeys.contains(k))
         .toList();
@@ -193,7 +184,6 @@ class _InteractiveMapWidgetState extends State<InteractiveMapWidget>
 
   @override
   Widget build(BuildContext context) {
-    // 1. Generate smoothly interpolated markers with bearing scope
     final renderedMarkers = widget.markers.map((marker) {
       if (marker.key != null && _markerTracks.containsKey(marker.key)) {
         final track = _markerTracks[marker.key]!;
@@ -212,7 +202,6 @@ class _InteractiveMapWidgetState extends State<InteractiveMapWidget>
       return marker;
     }).toList();
 
-    // 2. Real-time 60 FPS polyline tethering: connect polyline start directly to live vehicle coordinate
     final renderedPolylines = widget.polylines.map((poly) {
       final markerKey = widget.polylineMarkerKeys[poly];
       if (markerKey != null) {
@@ -233,7 +222,6 @@ class _InteractiveMapWidgetState extends State<InteractiveMapWidget>
           final cur = track.currentPoint;
           final dLat = (p0.latitude - cur.latitude).abs();
           final dLng = (p0.longitude - cur.longitude).abs();
-          // Fast bounding-box check (< ~200m) before tethering
           if (dLat < 0.002 && dLng < 0.002) {
             return Polyline(
               points: [cur, ...poly.points.sublist(1)],
@@ -434,7 +422,6 @@ class _InteractiveMapWidgetState extends State<InteractiveMapWidget>
   }
 }
 
-/// Provides smooth interpolated heading/bearing to marker children
 class MarkerBearingScope extends InheritedWidget {
   final double? bearing;
 
@@ -455,7 +442,6 @@ class MarkerBearingScope extends InheritedWidget {
       bearing != oldWidget.bearing;
 }
 
-/// Helper track for smooth 60 FPS dead-reckoning marker interpolation with adaptive cadence
 class _MarkerTrack {
   LatLng from;
   LatLng to;
@@ -475,7 +461,6 @@ class _MarkerTrack {
     fromBearing = 0.0;
     targetBearing = 0.0;
     controller = AnimationController(duration: duration, vsync: vsync);
-    // Linear progression ensures uninterrupted forward momentum across sequential waypoints without stop-and-go stutter
     animation = CurvedAnimation(parent: controller, curve: Curves.linear);
     controller.addListener(onTick);
   }
@@ -491,7 +476,6 @@ class _MarkerTrack {
     if (from.latitude == to.latitude && from.longitude == to.longitude) {
       return null;
     }
-    // Apply gentle easing to the angular turn so steering rotates naturally through curves
     final angleT = Curves.easeInOutSine.transform(animation.value);
     final diff = (targetBearing - fromBearing + 180) % 360 - 180;
     return (fromBearing + diff * angleT + 360) % 360;
@@ -501,10 +485,8 @@ class _MarkerTrack {
     final latDiff = (to.latitude - newTarget.latitude).abs();
     final lngDiff = (to.longitude - newTarget.longitude).abs();
 
-    // Ignore sub-millimeter noise
     if (latDiff < 0.000005 && lngDiff < 0.000005) return;
 
-    // Drastic snap (e.g. city change or manual reset)
     if (latDiff > 0.04 || lngDiff > 0.04) {
       from = newTarget;
       to = newTarget;
@@ -517,20 +499,16 @@ class _MarkerTrack {
     if (!isFirstStep) {
       final deltaMs = now.difference(_lastTargetTime!).inMilliseconds;
       if (deltaMs > 300 && deltaMs < 4000) {
-        // Adapt duration with a 1.05x safety buffer so motion continues smoothly
-        // into the next target without stopping!
         final dynamicDuration = (deltaMs * 1.05).round().clamp(600, 2600);
         controller.duration = Duration(milliseconds: dynamicDuration);
       }
     }
     _lastTargetTime = now;
 
-    // Calculate heading azimuth along shortest-arc
     final currentP = currentPoint;
     final newBearing = LocationService.calculateBearing(currentP, newTarget);
     from = currentP;
     to = newTarget;
-    // On the first step, align directly with the movement direction to avoid an artificial 180° spin
     fromBearing = isFirstStep ? newBearing : (currentBearing ?? newBearing);
     targetBearing = newBearing;
 
@@ -542,7 +520,6 @@ class _MarkerTrack {
   }
 }
 
-/// Helper builders for standard EdhiConnect markers
 class MapMarkerBuilder {
   static const selectedColor = Color(0xFF7C3AED);
   MapMarkerBuilder._();

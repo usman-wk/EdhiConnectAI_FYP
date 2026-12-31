@@ -4,7 +4,7 @@ class FieldTask {
   final String taskId;
   final String requestId;
   final String employeeId;
-  final String status; // 'Assigned', 'EnRoute', 'Arrived', 'Completed'
+  final String status;
   final String notes;
   final DateTime? updatedAt;
 

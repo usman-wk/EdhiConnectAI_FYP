@@ -21,7 +21,6 @@ EmergencyRequest _patient(String uid) => EmergencyRequest(
   ),
 );
 
-// An explicitly injected route fixture: tests never depend on public routing.
 Future<RoadRouteResult> _road(LatLng start, LatLng end) async =>
     RoadRouteResult(
       points: [start, LatLng(end.latitude + .0001, end.longitude)],
@@ -403,7 +402,6 @@ void main() {
         await service.linkDriverAccount(previous.employeeId, '');
       }
       final id = await dispatch();
-      // Link before reserving: busy units cannot be relinked.
       await service.updateRequestStatus(
         id,
         EmergencyStatus.cancelled,

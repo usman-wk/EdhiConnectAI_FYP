@@ -14,7 +14,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   WelfareKnowledgeService.initialize();
 
-  // Initialize Firebase if configured, otherwise run in offline demo mode
   if (DefaultFirebaseOptions.isConfigured) {
     try {
       await Firebase.initializeApp(

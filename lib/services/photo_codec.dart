@@ -6,8 +6,6 @@ import '../models/selected_photo.dart';
 class PhotoCodec {
   static const maxStoredBytes = 256 * 1024;
 
-  // A bounded preview fits comfortably inside Firestore's document limit.
-  // Re-encoding also strips metadata from the selected camera/gallery file.
   static Future<Uint8List> compress(Uint8List bytes) async {
     SelectedPhoto.fromBytes(bytes);
     final codec = await ui.instantiateImageCodec(bytes);

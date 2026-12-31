@@ -8,11 +8,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/dispatch_offer.dart';
 
-/// Loud, unmissable "new emergency" card with a 60-second countdown.
-///
-/// While visible it pulses, vibrates and plays the system alert sound every
-/// second. The sound only plays while the app is open or in the background:
-/// waking a fully closed phone needs server push (Firebase Blaze plan).
 class IncomingOfferCard extends StatefulWidget {
   final DispatchOffer offer;
   final Future<void> Function() onAccept;

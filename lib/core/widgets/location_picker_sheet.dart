@@ -52,7 +52,6 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
           : LocationService.defaultAddress,
     );
 
-    // Automatically trigger GPS detection on sheet launch
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _detectLiveGps(isAuto: true);
     });
@@ -65,7 +64,6 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
     super.dispose();
   }
 
-  /// Automatically or manually fetches live GPS coordinates with graceful fallbacks
   void _detectLiveGps({bool isAuto = false}) async {
     if (!mounted) return;
     setState(() {
@@ -125,7 +123,6 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
         });
       }
     } catch (_) {
-      // Retain existing text or coordinates fallback
       if (mounted && _addressController.text.isEmpty) {
         _addressController.text =
             'Location (${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)})';
@@ -138,7 +135,6 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
     final firestore = context.watch<FirestoreService>();
     final allEmployees = firestore.getAllEmployees();
 
-    // Extract all drivers with active location coordinates
     final activeDrivers = allEmployees
         .where(
           (e) =>
@@ -150,19 +146,15 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
         )
         .toList();
 
-    // Calculate nearest available ambulance relative to the user's selected pinpoint
     final nearest = firestore.findNearestAvailableAmbulance(
       _selectedPoint.latitude,
       _selectedPoint.longitude,
     );
 
-    // Build map markers
     final markers = <Marker>[
-      // 1. User emergency pinpoint marker
       MapMarkerBuilder.emergencyPin(_selectedPoint, label: 'SOS Target'),
     ];
 
-    // 2. Add all nearby drivers with interactive telemetry badges
     for (final driver in activeDrivers) {
       final bool isNearest =
           nearest != null && nearest.employee.employeeId == driver.employeeId;
@@ -297,7 +289,6 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Bar
           Padding(
             padding: const EdgeInsets.only(
               left: 20,
@@ -376,7 +367,6 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
             ),
           ),
 
-          // Interactive Map Area
           Expanded(
             child: Stack(
               children: [
@@ -387,7 +377,6 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                   markers: markers,
                 ),
 
-                // Top Floating Nearest Ambulance Telemetry HUD
                 Positioned(
                   top: 12,
                   left: 14,
@@ -535,7 +524,6 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                         ),
                 ),
 
-                // Floating Re-detect Live GPS Action Button
                 Positioned(
                   bottom: 14,
                   left: 14,
@@ -589,7 +577,6 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
             ),
           ),
 
-          // Address input & confirmation bar
           Container(
             padding: const EdgeInsets.all(18),
             decoration: const BoxDecoration(

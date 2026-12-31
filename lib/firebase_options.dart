@@ -2,10 +2,6 @@ import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
-/// DefaultFirebaseOptions provides the default configuration for connecting to Firebase.
-///
-/// You can paste your Firebase Web/Mobile keys below from the Firebase Console:
-/// Project Settings -> General -> Your apps -> Web / Android / iOS app.
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
@@ -26,7 +22,6 @@ class DefaultFirebaseOptions {
     return options;
   }
 
-  /// Connect only when this platform is configured for the selected project.
   static bool get isConfigured {
     try {
       final options = currentPlatform;

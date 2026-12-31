@@ -1,11 +1,9 @@
-/// Global constants for roles, collection names, and emergency statuses.
 class AppConstants {
   AppConstants._();
 
   static const String appName = 'EdhiConnect AI';
   static const String appTagline = 'Emergency Response & Social Welfare System';
 
-  // Firestore Collections
   static const String usersCollection = 'users';
   static const String requestsCollection = 'emergency_requests';
   static const String donationsCollection = 'donations';
@@ -21,7 +19,6 @@ class AppConstants {
   static const String missingPersonsCollection = 'missing_persons';
 }
 
-/// User roles in the platform.
 class AppRoles {
   AppRoles._();
 
@@ -44,7 +41,6 @@ class AppRoles {
   }
 }
 
-/// Statuses for Emergency Requests.
 class EmergencyStatus {
   EmergencyStatus._();
 
@@ -79,7 +75,6 @@ class EmergencyStatus {
   ];
 }
 
-/// Categories of emergencies.
 class EmergencyCategories {
   EmergencyCategories._();
 

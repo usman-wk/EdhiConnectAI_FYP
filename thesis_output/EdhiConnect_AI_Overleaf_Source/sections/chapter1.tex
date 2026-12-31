@@ -1,0 +1,371 @@
+\chapter{Introduction and Problem Definition}\label{ch:intro}
+
+This chapter provides an overview of the EdhiConnect AI system, its vision, background, and the precise emergency and humanitarian coordination problems it addresses. It defines the proposed solution, measurable objectives, project scope, system limitations, modular breakdown, deliverables, related systems and literature review, tools and technologies, software lifecycle methodology, original contributions, and relevance to degree coursework. As an introductory guide, this chapter establishes the context for the requirement analysis, system design, implementation, and verification presented in Chapters 2 through 6.
+
+\begin{guide}[How to use this template]
+Grey boxes like this one contain instructions and examples. Read them, write
+your own text \emph{outside} the boxes, and then remove all boxes at once by
+writing \texttt{\textbackslash hideguidelines} in \texttt{styles/preamble.tex}. The
+examples in this template use one running example system, the
+\textbf{Cafeteria Ordering System (COS)}, which lets university staff and
+students order meals online from the campus cafeteria. Complete worked examples of all
+diagrams for the same system are given in the separate \guidebook{}
+document, so you can see how the chapters connect.
+\end{guide}
+
+\section{Overview of the Project}\label{sec:overview}
+
+\begin{guide}
+Briefly introduce the project and its context: the domain, the users, the
+problem scope, and why automation or improvement is needed. Also mention the
+outcome of your work, the tools and methodology used, and what each chapter of
+the report discusses.
+\end{guide}
+
+EdhiConnect AI is a cross-platform mobile and web-based emergency response and humanitarian welfare platform built to bring critical emergency dispatch and community support services together in one connected system. The platform coordinates three distinct user portals---a \textbf{Citizen} portal (Android and Web), an \textbf{Ambulance Driver / Employee} portal (Android and Web), and an \textbf{Admin Headquarters (HQ)} portal (Web and Android)---around shared cloud records. Citizens can register with CNIC or Pakistani mobile numbers, submit SOS and ambulance requests with GPS or map-pin locations, track live road-route ambulance arrival, contribute monetary (including EasyPaisa QR with Transaction ID verification), ration, or clothing donations, register as blood donors or post urgent blood needs, report missing persons with bounded photo attachments, browse nearby Edhi centers and first-aid guides, and consult a local trilingual welfare assistant.
+
+Simultaneously, registered drivers receive time-bounded 60-second dispatch offers for their HQ-linked ambulance unit and update mission stages from dispatch through arrival and completion. Headquarters operators manage the triage queue, inspect explainable fraud-risk and priority assessments, maintain the ambulance fleet and driver-to-unit links, review donations and missing-person bulletins, administer user accounts, and monitor audit trails. Built with Flutter and Dart on the client side and Firebase Authentication alongside Cloud Firestore (with strict security rules and transactional state changes) on the backend, the system follows an incremental software lifecycle and an object-oriented design.
+
+The remainder of this report is organized as follows. \chapref{ch:req} presents the Software Requirements Specification (SRS), including user classes, the use case diagram, mockup-derived functional requirements, detailed use cases, system sequence diagram guidelines, non-functional requirements, and external interfaces. \chapref{ch:design} details the Software Design Description (SDD), covering the conceptual and layered architecture, Firestore data representation, process flows, class diagram, and sequence diagrams. \chapref{ch:impl} documents the practical implementation pipeline, core triage, routing, image-codec, and chatbot algorithms, security techniques, external SDKs/APIs, user interface modules, and deployment setup. \chapref{ch:testing} reports manual, business-rule, GUI, and automated verification results across Flutter, Cloud Functions, and Firebase emulator suites. \chapref{ch:conclusion} concludes the report and outlines future enhancements.
+
+\section{Vision Statement}
+
+\begin{guide}
+Write a short vision statement that summarises the long-term purpose and value
+of the product. Use the keyword template below (adapted from Wiegers and
+Beatty \cite{wiegers2013}):
+\end{guide}
+
+Following the product vision template of Wiegers and Beatty \cite{wiegers2013}:
+
+\textbf{For} citizens seeking urgent emergency assistance or humanitarian welfare support, ambulance drivers responding in the field, and headquarters operators coordinating relief operations, \textbf{who} need a reliable, transparent, and unified digital channel instead of fragmented voice calls and manual logs, \textbf{the} EdhiConnect AI platform \textbf{is} a cross-platform mobile and web emergency-response and social-welfare system \textbf{that} connects incident reporting, map-pin location sharing, explainable triage, transactional ambulance dispatch, shared road-route tracking, donations, blood bank coordination, missing-person bulletins, and guided welfare assistance. \textbf{Unlike} disconnected emergency helplines, single-purpose fundraising portals, or region-locked ambulance apps, \textbf{our product} synchronizes citizens, drivers, and administrators over shared cloud records with atomic resource coordination, role-based security rules, and integrated humanitarian services in a single academic prototype.
+
+\section{Project Background}
+
+\begin{guide}
+Explain the idea behind the project and the background knowledge a reader needs.
+For example, if the project is related to VoIP, describe what voice over IP is
+and how it works.
+\end{guide}
+
+Emergency response and humanitarian relief organizations in Pakistan handle thousands of daily requests spanning road accidents, medical emergencies, fire incidents, missing-person cases, blood shortages, and charitable donations \cite{edhiAmbulance,edhiEmergency}. Traditionally, these operations rely heavily on voice telephone calls, physical visits to relief centers, and disconnected paper or spreadsheet records. During an emergency, callers under stress frequently struggle to articulate landmarks or street addresses accurately, supply complete callback details, identify which service handles their need, or determine whether an ambulance has already been assigned and how far away it is.
+
+On the operational side, relief staff and dispatchers face parallel challenges: matching scarce ambulances with incoming emergencies, preventing two dispatchers from assigning the same unit simultaneously, tracking whether a registered driver account is currently linked to an active vehicle, verifying monetary donation receipts, and keeping missing-person and blood-donor directories accurate across offices. Modern mobile computing, cloud-hosted real-time NoSQL databases \cite{firestore}, open geospatial routing \cite{osmAbout,osrmDocs}, and lightweight rule-based decision support allow these workflows to be unified into a single responsive system. EdhiConnect AI was conceptualized to demonstrate how an integrated digital layer can streamline communication between citizens, drivers, and headquarters staff while keeping critical operational decisions under human supervision.
+
+\section{Problem Statement}
+
+\begin{guide}
+Describe the problem that exists in the current environment: who is affected,
+what goes wrong, and what it costs (time, money, errors, wastage). Use facts and
+numbers where possible. Do \emph{not} describe your solution here.
+\end{guide}
+
+Emergency and humanitarian operations without an integrated digital platform suffer from coordination delays, incomplete incident information, and fragmented record keeping. Callers frequently spend critical minutes verbally explaining their whereabouts, cannot confirm dispatch progress after hanging up, and must use separate channels for ambulance requests, blood needs, donations, and missing-person reports. Meanwhile, administrators lack automated detection of duplicate emergency reports or suspicious prank calls, and separate handling of driver accounts, vehicles, and donations increases the risk of double-booking or unverified claims.
+
+The problem, therefore, is to design and implement a unified emergency and humanitarian platform that:
+\begin{itemize}
+  \item Enables citizens to submit structured emergency requests with verified GPS or map-pin coordinates and track assigned ambulance progress in real time.
+  \item Evaluates incoming incidents for clinical priority, spatial-temporal duplicates, and explainable prank/fraud risk before dispatch.
+  \item Coordinates ambulance inventory, registered driver linking, 60-second driver dispatch offers, arrival confirmation, and mission completion atomically without race conditions.
+  \item Unifies monetary/material donations, blood-donor directories, missing-person bulletins, first-aid guides, Edhi center directories, and guided app assistance under role-based access control.
+\end{itemize}
+
+\section{Current System (if applicable to your project)}
+
+\begin{guide}[Formatting samples (delete before submission)]
+The following figure is a sample figure, \figref{fig:sample}. You are required
+to follow the same style of numbering and caption for the whole report. The
+caption is placed \emph{below} the figure.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.45\textwidth]{sample-figure}
+  \caption{Sample picture}
+  \label{fig:sample}
+\end{figure}
+
+The following table, \tabref{tab:sample}, is a sample table; you are required
+to follow the same style of numbering and caption for the whole report. The
+caption is placed \emph{on top of} the table.
+
+\begin{table}[H]
+  \centering
+  \caption{Sample table}
+  \label{tab:sample}
+  \begin{tabular}{|l|l|l|}
+    \hline
+    \textbf{Header 1} & \textbf{Header 2} & \textbf{Header 3} \\ \hline
+    Text & Text & Text \\ \hline
+  \end{tabular}
+\end{table}
+
+Equations are numbered by chapter and called in text, as in \eqnref{eq:sample}.
+\begin{equation}
+  \text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN}
+  \label{eq:sample}
+\end{equation}
+
+The following list style is the sample to consistently follow in the whole
+report. Use bullets only when needed; otherwise write proper sentences.
+\begin{itemize}
+  \item List item 1
+  \item List item 2
+\end{itemize}
+\end{guide}
+
+In current humanitarian and emergency practice, citizens primarily access assistance through telephone helplines, walk-in centers, and separate social or web channels. Calling a helpline such as Edhi 115 \cite{edhiAmbulance,edhiEmergency} or Rescue 1122 connects a citizen to a call operator, but callers must relay their location verbally and receive no live map view of the dispatched ambulance or structured digital status updates. Regional digital initiatives such as HOPE 24/7 by SIEHS \cite{siehs1122} provide mobile ambulance requests and hospital directories, but are restricted geographically to Sindh and do not integrate charitable donations, missing-person bulletins, or community blood banks. Conversely, crowdfunding sites such as GoFundMe \cite{gofundme} support financial fundraising without offering ambulance dispatch, driver coordination, or emergency welfare case management. Because request data, donor records, and vehicle availability reside in separate channels, administrators struggle to coordinate responses and citizens cannot track multiple humanitarian services in one place.
+
+\section{Problem Solution}
+
+\begin{guide}
+Explain how your project will solve the problems stated above.
+\end{guide}
+
+EdhiConnect AI solves these coordination and visibility challenges by connecting Citizen, Driver, and Admin HQ portals to a shared Cloud Firestore data authority governed by Firebase Authentication and declarative security rules \cite{firebaseDocs,firestore}. After signing in with either a 13-digit CNIC or a normalized Pakistani mobile number and password, a citizen selects an emergency category, sets the exact patient pin via device GPS or an interactive OpenStreetMap picker \cite{osmAbout}, and submits an incident. The deterministic \texttt{AITriageService} automatically assigns a priority (\texttt{Critical P1}, \texttt{Urgent P2}, or \texttt{Standard P3}), flags potential duplicates within 150 meters and 20 minutes, and computes an explainable fraud-risk score so HQ operators can focus on genuine high-priority emergencies.
+
+Dispatchers and automated queue processing offer waiting jobs to the nearest linked driver for 60 seconds or assign eligible units atomically inside Firestore transactions, preventing concurrent double-booking. Shared road-route geometry from OSRM \cite{osrmDocs} drives synchronized live map progress across all three portals, while arrival reconciliation, mission completion, and eligible 60-second cancellations release the ambulance atomically. Alongside emergency dispatch, citizens can submit monetary donations with EasyPaisa QR and duplicate-protected Transaction IDs, post ration or clothing contributions, register or search the blood bank, report missing persons with metadata-stripped PNG previews, view Edhi centers and first-aid guides, and query a local trilingual welfare chatbot.
+
+\section{Objectives of the Proposed System}
+
+\begin{guide}
+List specific and measurable objectives. Give each objective an ID.
+\end{guide}
+
+The primary measurable objectives of EdhiConnect AI are defined below:
+\begin{itemize}
+  \item \textbf{OB-1:} Enable citizens and drivers to register and sign in using either a 13-digit CNIC or a normalized Pakistani mobile number mapped to a single Firebase UID and private role profile.
+  \item \textbf{OB-2:} Allow citizens to submit emergency requests with validated coordinates and receive initial server synchronization and queue visibility in under 2,000 ms under normal network conditions.
+  \item \textbf{OB-3:} Automatically classify every incident into \texttt{Critical P1}, \texttt{Urgent P2}, or \texttt{Standard P3}, flag geospatial-temporal duplicates within 150 m and 20 minutes, and compute an explainable fraud-risk score from 0.0 to 1.0.
+  \item \textbf{OB-4:} Maintain strict transactional invariants so that driver-to-unit links, 60-second dispatch offers, ambulance reservations, arrival reconciliation (5 seconds after route completion), mission completion, and eligible 60-second cancellations commit atomically without orphaned or double-booked units.
+  \item \textbf{OB-5:} Provide integrated humanitarian workflows for monetary, ration, and clothing donations (with EasyPaisa QR and unique Transaction ID locking), blood donor/need coordination, and missing-person reporting with bounded ($\leq 256$ KiB) PNG previews.
+  \item \textbf{OB-6:} Deliver an offline-capable, zero-API-fee welfare chatbot supporting English, Roman Urdu, and Urdu script queries grounded strictly in implemented app workflows and live database records.
+  \item \textbf{OB-7:} Enforce role-based access control and cross-document invariants through Firestore and Storage security rules verified by automated Flutter, Node.js, and Firebase emulator test suites.
+\end{itemize}
+
+\section{Scope}
+
+\begin{guide}
+Write the scope as one logically flowing paragraph (usually 14--18 sentences).
+Define the boundaries of the project: the main functionalities that \emph{are}
+part of the project, and what is \emph{not} included.
+\end{guide}
+
+EdhiConnect AI is a cross-platform mobile (Android) and web application developed as an academic prototype for unified emergency response and humanitarian welfare coordination. The scope encompasses public registration and dual-identifier (CNIC or phone) password authentication for Citizen and Driver roles, together with trusted provisioning for Admin HQ accounts. Within the Citizen portal, the system includes emergency and SOS submission with GPS positioning and interactive map-pin selection, live OSRM road-route mission tracking, time-bounded 60-second request cancellation with a three-cancellation 24-hour restriction policy, monetary/ration/clothing donations with EasyPaisa QR guidance and Transaction ID verification, blood-bank donor registration and urgent need posting, missing-person reporting with camera/gallery photo attachments, an Edhi center directory, first-aid guides, SOS emergency contacts, notifications, feedback, accessibility preferences (high contrast and text scaling), and a local trilingual app-guide chatbot. Within the Driver portal, the scope covers receiving 60-second dispatch offers, accepting or declining missions, viewing patient coordinates and navigation shortcuts, updating mission statuses, and completing arrived responses. Within the Admin HQ portal, the scope includes dashboard KPIs, triage queue inspection, manual and automated ambulance dispatch, simulated route playback controls, fleet creation and driver-to-unit linking, donation and blood-bank oversight, missing-person review, user ban/activation management, a 19-collection database inspector, audit logs, and operational reports. The project explicitly excludes automated medical diagnosis, direct integration with live external Edhi Foundation dispatch servers or payment-gateway webhooks, live background hardware GPS telemetry from moving physical ambulances, and generative large-language-model API calls in production.
+
+\subsection{Limitations/Constraints}
+
+\begin{guide}
+Write the limitations and constraints of the proposed project. Give each an ID.
+\end{guide}
+
+The current academic prototype operates under the following defined limitations and constraints:
+\begin{itemize}
+  \item \textbf{LI-1:} EdhiConnect AI is an academic prototype and is not connected to the live internal dispatch infrastructure or call centers of the Edhi Foundation.
+  \item \textbf{LI-2:} Monetary donations record wallet/bank Transaction IDs (and display an EasyPaisa QR code) for manual HQ verification; live merchant payment-gateway webhooks are not enabled.
+  \item \textbf{LI-3:} Ambulance movement along dispatched road paths uses shared timestamp-based \texttt{RoutePlayback} geometry derived from OSRM routes rather than continuous background GPS hardware streaming.
+  \item \textbf{LI-4:} The optional Cloud Tasks arrival worker in \texttt{functions/} requires Firebase Blaze billing and has been unit-tested locally without live cloud queue deployment; on the Spark free plan, arrival reconciliation relies on active Citizen or Driver clients.
+  \item \textbf{LI-5:} Photo attachments are stored as re-encoded PNG previews bounded to 256 KiB inside Firestore documents to comply with free-tier storage constraints; videos and large raw files are excluded.
+  \item \textbf{LI-6:} Priority classification, duplicate matching, and fraud scoring rely on deterministic rule-based heuristics rather than a classifier trained on proprietary clinical dispatch logs.
+  \item \textbf{LI-7:} External map tiles, OSRM road geometry, and Nominatim address lookups require internet connectivity; when offline, routing falls back to an interpolated corridor path.
+\end{itemize}
+
+\section{Modules}
+
+\begin{guide}
+List the modules of the system. Under each module, list its features using
+numbered IDs. If you develop both a mobile app and a web app, group the modules
+by app (for example Customer Mobile App, Admin Web App).
+\end{guide}
+
+The system is organized by user portal and cloud infrastructure into the following modules and features:
+
+\textbf{Citizen Portal (Flutter Android and Web App)}
+
+\textbf{Module 1: Identity, Authentication, and Profile Management}\\
+FE-1: Register a Citizen or Driver account using full name, 13-digit CNIC, Pakistani mobile number, address, optional email, and password.\\
+FE-2: Sign in using either CNIC + password or Phone + password resolved via \texttt{login\_aliases} to one Firebase UID.\\
+FE-3: View and update permitted profile fields, city preference, text scaling, high-contrast accessibility mode, and emergency contacts.\\[4pt]
+\textbf{Module 2: Emergency Request, Location Selection, and Live Tracking}\\
+FE-1: Fetch current device GPS coordinates and human-readable address via \texttt{LocationService} and Nominatim.\\
+FE-2: Select and confirm the patient's exact pin on an interactive OpenStreetMap view.\\
+FE-3: Submit emergency requests across five categories (\texttt{Medical Emergency}, \texttt{Road Accident}, \texttt{Fire or Burn}, \texttt{Safety Emergency}, \texttt{Other Emergency}) with automatic priority, duplicate, and fraud-risk metadata.\\
+FE-4: Track live status transitions (\texttt{Pending}, \texttt{Approved}, \texttt{Assigned}, \texttt{InProgress}, \texttt{Arrived}, \texttt{Completed}, \texttt{Cancelled}) and shared ambulance road movement.\\
+FE-5: Cancel an eligible request within 60 seconds of creation and enforce the 3-cancellations-in-24-hours restriction.\\[4pt]
+\textbf{Module 3: Donations and EasyPaisa QR Verification}\\
+FE-1: Submit monetary, ration, or clothing donations with optional campaign selection and pickup/item notes.\\
+FE-2: Display the EasyPaisa QR card for monetary donations, normalize and validate Transaction IDs, and prevent duplicate TID claims atomically.\\
+FE-3: Attach optional camera/gallery photos (compressed to $\leq 256$ KiB PNG) and review personal donation verification history.\\[4pt]
+\textbf{Module 4: Blood Bank and Missing Persons}\\
+FE-1: Register blood-donor availability by blood group (\texttt{A+}, \texttt{A-}, \texttt{B+}, \texttt{B-}, \texttt{AB+}, \texttt{AB-}, \texttt{O+}, \texttt{O-}) and city.\\
+FE-2: Browse and filter available donors, submit urgent blood needs, and initiate direct contact actions.\\
+FE-3: Publish missing-person reports with name, age, gender, last-seen location/time, contact details, and optional photo, and update status (\texttt{Searching}, \texttt{Found}, \texttt{Reunited}).\\[4pt]
+\textbf{Module 5: Quick Help and Trilingual Welfare Assistant}\\
+FE-1: Browse categorized first-aid instructions, SOS helpline contacts, and searchable Edhi center locations across Pakistan.\\
+FE-2: Query the offline \texttt{WelfareKnowledgeService} / \texttt{AppChatGuide} chatbot in English, Roman Urdu, or Urdu script for app navigation and live donor/request lookups.
+
+\textbf{Driver Portal (Flutter Android and Web App)}
+
+\textbf{Module 6: Linked Ambulance and 60-Second Dispatch Offers}\\
+FE-1: View the HQ-assigned ambulance vehicle, current availability status (\texttt{available}, \texttt{busy}, \texttt{offline}), and driver accountability status.\\
+FE-2: Receive incoming 60-second dispatch offers (\texttt{IncomingOfferCard}) and accept or decline before timeout (two consecutive misses automatically mark the unit offline).\\
+FE-3: Access patient location, emergency category, description, contact actions, navigation launch, and status progression through arrival and completion.
+
+\textbf{Admin HQ Portal (Flutter Web and Android Console)}
+
+\textbf{Module 7: Dispatch Queue, Fleet Operations, and Driver Linking}\\
+FE-1: Monitor live emergency queues sorted by priority and fraud-risk review flags, and dispatch ambulances manually or automatically.\\
+FE-2: Create ambulance units with map-pinned staging locations snapped to nearby drivable roads via OSRM.\\
+FE-3: Link registered active driver accounts to units via unique \texttt{driver\_links} claims while protecting busy vehicles.\\
+FE-4: Control shared route playback speeds ($1\times$, $3\times$, $10\times$), pause/resume, and inspect live fleet filters.\\[4pt]
+\textbf{Module 8: Welfare Oversight, User Administration, and Database Tools}\\
+FE-1: Verify or reject pending monetary donations with review reasons, inspect blood-bank records, and search/filter missing-person reports with expandable photos.\\
+FE-2: Manage user accounts, review 3-strike cancellation alerts, apply or remove bans, add staff/users safely, and inspect the 19 Firestore collections, audit logs, and operational reports.
+
+\section{Deliverables and Development Requirements}
+
+\begin{guide}
+List what you will deliver (for example mobile app, web admin panel, user
+manual, source code) and the hardware and software needed to develop it.
+\end{guide}
+
+\textbf{Project Deliverables:}
+\begin{itemize}
+  \item A cross-platform Flutter application delivering Citizen, Driver, and Admin HQ portals on Android (\texttt{EdhiConnect.apk}, application ID \texttt{com.eeedhi}) and Web (Firebase Hosting).
+  \item Cloud Firestore and Cloud Storage declarative security rules (\texttt{firestore.rules}, \texttt{storage.rules}) enforcing role, ownership, and transactional invariants.
+  \item Retained Cloud Functions and arrival-policy service module (\texttt{functions/}) with Node.js unit tests.
+  \item Automated verification suites spanning 193 Flutter unit/widget tests, 73 Firebase emulator rules tests, and 12 Functions tests.
+  \item Complete project documentation including SRS, SDD, UML/architecture models, database schema, setup guides, acceptance report, and Final Year Project thesis.
+\end{itemize}
+
+\textbf{Development Requirements:}
+\begin{itemize}
+  \item \textbf{Frontend Framework:} Flutter 3.44.6 and Dart 3.12.2 with Material 3 and Provider state management.
+  \item \textbf{Backend & Authentication:} Firebase Authentication, Cloud Firestore, Firebase Cloud Messaging, Firebase Storage rules, and Node.js 22/24 for Firebase tooling and Cloud Functions.
+  \item \textbf{Geospatial & Media Tooling:} \texttt{flutter\_map}, OpenStreetMap tiles, OSRM routing API, Nominatim geocoding, Geolocator, Image Picker, and \texttt{PhotoCodec}.
+  \item \textbf{Build & Testing Environment:} Android SDK, Eclipse Adoptium JDK 17/21, Chrome/Edge browsers, Git, and the Firebase Local Emulator Suite.
+\end{itemize}
+
+\section{Related System Analysis/Literature Review}
+
+\subsection{Literature Review}\label{sec:litreview}
+
+\begin{guide}
+Describe current trends, research and products related to your project. Cite every source in the text using numbered IEEE citations only.
+\end{guide}
+
+Standard software engineering practices emphasize structured requirements elicitation, modular layered architecture, and formal design modeling using UML 2.5.1 and IEEE 29148 specifications \cite{pressman2020,sommerville2021,omgUml2017,iso29148}. In emergency medical dispatch and humanitarian computing, research and operational deployments highlight three persistent requirements: accurate geospatial incident capture, reliable real-time synchronization across distributed clients, and fraud/duplicate filtering to protect scarce ambulance fleets.
+
+National humanitarian providers such as the Edhi Foundation operate the largest volunteer ambulance and welfare network in Pakistan through dedicated emergency helplines and regional centers \cite{edhiAmbulance,edhiEmergency}. While telephone-based dispatch remains widely accessible, callers often face difficulties conveying precise coordinates, and separate administrative channels handle donations, blood requests, and missing-person inquiries. Provincial digital platforms such as SIEHS HOPE 24/7 \cite{siehs1122} demonstrate the value of mobile SOS requests, nearby hospital lookups, and ambulance tracking, yet remain confined to specific regional boundaries and exclude broader community welfare workflows.
+
+Conversely, global online fundraising systems such as GoFundMe \cite{gofundme} demonstrate transparent campaign tracking and donor engagement, but lack emergency dispatch, fleet assignment, and field-worker portals. On the technical front, modern cross-platform toolkits such as Flutter \cite{flutterDocs} combined with Firebase Authentication and Cloud Firestore \cite{firebaseDocs,firestore} enable a single codebase to synchronize Android mobile clients and web consoles using snapshot listeners and ACID transactions. Open geospatial services---specifically OpenStreetMap \cite{osmAbout}, the Open Source Routing Machine (OSRM) \cite{osrmDocs}, and Nominatim \cite{nominatimDocs}---provide road-network snapping, driving geometry, and reverse geocoding without proprietary licensing barriers. EdhiConnect AI builds upon these foundations by uniting multi-portal emergency dispatch, deterministic triage, open-source road routing, and multi-domain humanitarian welfare into a single cohesive platform.
+
+\subsection{Related System Analysis}
+
+\begin{guide}
+Write about existing or similar systems. Use no more than four sentences per
+system. Then summarise them in a table, as in \tabref{tab:related}, to show the
+contribution of your project.
+\end{guide}
+
+\textbf{Existing Edhi Service System:} The Edhi Foundation operates established ambulance, mortuary, shelter, and welfare services across Pakistan primarily via telephone hotlines (115) and physical centers \cite{edhiAmbulance,edhiEmergency}. However, callers cannot drop a digital map pin, track an assigned vehicle's route on their phone, or manage donations and missing-person reports in one connected user account. EdhiConnect AI complements this existing network by adding a unified digital coordination layer.
+
+\textbf{Pakistan Emergency Helpline (1122 / 115):} Voice helplines connect citizens directly with emergency operators for immediate dispatch. While effective for voice communication, they do not provide citizens with self-service digital request tracking, automated duplicate/prank triage, or integrated blood-bank and welfare portals.
+
+\textbf{HOPE 24/7 by SIEHS:} SIEHS provides a digital ambulance request application with SOS triggering, GPS location sharing, and nearby hospital visibility \cite{siehs1122}. Its operational coverage focuses on Sindh, and it does not incorporate donation verification, blood-donor directories, missing-person reporting, or a trilingual welfare guide.
+
+\textbf{GoFundMe:} GoFundMe enables individuals and organizations to raise funds for medical and personal emergencies online \cite{gofundme}. Its scope is restricted to financial crowdfunding and lacks ambulance dispatch, driver portals, blood coordination, or emergency geolocation workflows.
+
+\tabref{tab:related} summarizes these existing systems and highlights how EdhiConnect AI addresses each limitation.
+
+\begin{table}[H]
+  \centering
+  \caption{Related system analysis with proposed project solution}
+  \label{tab:related}
+  \begin{tabular}{|L{3.5cm}|L{5.0cm}|L{5.5cm}|}
+    \hline
+    \textbf{Application name} & \textbf{Weakness} & \textbf{Proposed project solution} \\ \hline
+    Existing Edhi Service System \cite{edhiAmbulance,edhiEmergency} & Relies on phone calls and manual records; no live citizen map tracking or unified digital welfare portal & Adds a cross-platform digital layer uniting Citizen, Driver, and HQ portals over shared cloud records \\ \hline
+    Pakistan Emergency Helplines (115 / 1122) & Voice-only intake; difficult verbal location sharing; no live route tracking or integrated welfare services & Interactive GPS/map-pin selection, shared OSRM route tracking, and integrated donations, blood bank, and missing-person modules \\ \hline
+    HOPE 24/7 by SIEHS \cite{siehs1122} & Regionally focused on Sindh; lacks donations, blood-donor matching, missing persons, and AI chat guidance & Expandable nationwide center directory, integrated welfare workflows, deterministic triage, and trilingual chatbot \\ \hline
+    GoFundMe \cite{gofundme} & Limited to monetary crowdfunding; no ambulance dispatch, fleet management, or emergency response & Combines monetary/material donations (with EasyPaisa QR and TID lock) alongside full emergency and driver coordination \\ \hline
+  \end{tabular}
+\end{table}
+
+\section{Tools and Technologies}
+
+\begin{guide}
+List the tools, frameworks and technologies used, and explain \emph{why} each
+was selected, as in \tabref{tab:tools-tech}.
+\end{guide}
+
+The frameworks, cloud services, and geospatial libraries selected for EdhiConnect AI, along with the engineering rationale for each choice, are presented in \tabref{tab:tools-tech}.
+
+\begin{table}[H]
+  \centering
+  \caption{Tools and technologies for proposed project}
+  \label{tab:tools-tech}
+  \begin{tabular}{|L{3.6cm}|L{4.2cm}|L{6.2cm}|}
+    \hline
+    \textbf{Tool/Technology} & \textbf{Purpose} & \textbf{Rationale} \\ \hline
+    Flutter 3.44 \& Dart 3.12 \cite{flutterDocs} & Cross-platform UI (Android \& Web) & Single codebase delivering Citizen, Driver, and Admin HQ portals with responsive layouts \\ \hline
+    Provider (\texttt{provider}) & Client-side state management & Lightweight observable binding that rebinds streams cleanly on user login/logout \\ \hline
+    Firebase Authentication \cite{firebaseDocs} & Identity and password verification & Secure UID-backed authentication supporting CNIC and phone aliases without storing plaintext passwords \\ \hline
+    Cloud Firestore \& Security Rules \cite{firestore} & Real-time NoSQL cloud database & Snapshot listeners for live multi-portal sync, ACID transactions, and declarative cross-document rules \\ \hline
+    Node.js 22 \& Cloud Functions & Optional arrival worker \& tooling & Retains server-side arrival scheduling and powers local Firebase rules emulator testing \\ \hline
+    \texttt{flutter\_map} \& OpenStreetMap \cite{osmAbout} & Interactive map rendering & Open-source tile maps for patient pins, fleet staging, and live ambulance visualization \\ \hline
+    OSRM \& Nominatim \cite{osrmDocs,nominatimDocs} & Road routing and reverse geocoding & Computes real driving polylines, road snapping, and readable street addresses without paid map keys \\ \hline
+    Geolocator \& Image Picker & Device sensors and media input & Acquires device GPS coordinates and camera/gallery image bytes for welfare attachments \\ \hline
+    Flutter Test \& Firebase Emulator & Automated QA and security testing & Validates UI layouts, triage policies, and 73 direct-write authorization rules offline \\ \hline
+  \end{tabular}
+\end{table}
+
+\section{Methodology and Software Lifecycle for This Project}
+
+\begin{guide}
+Name the development approach (object-oriented or procedural/structured) and the
+software process model selected for this project, and describe it briefly.
+\end{guide}
+
+The development of EdhiConnect AI follows a structured approach combining the \textbf{Incremental Software Process Model} \cite{sommerville2021} with an \textbf{Object-Oriented Methodology} \cite{pressman2020}. Under the Incremental Model, the platform was delivered across progressive, verifiable increments: (1) core identity, CNIC/phone alias authentication, and role routing; (2) citizen emergency intake, GPS/map-pin selection, and HQ dispatch; (3) deterministic AI triage, duplicate detection, 60-second driver dispatch offers, and shared OSRM route playback; (4) community welfare modules covering EasyPaisa QR donations, blood bank, missing-person photo attachments, and trilingual chatbot guidance; and (5) strict Firestore security rules, administration tools, and automated regression suites. Simultaneously, the software architecture models domain concepts---such as \texttt{AppUser}, \texttt{EmergencyRequest}, \texttt{Employee}, \texttt{DispatchOffer}, \texttt{RoutePlayback}, \texttt{Donation}, \texttt{BloodDonor}, \texttt{MissingPersonReport}, and \texttt{EdhiCenter}---as immutable or typed Dart classes interacting through dedicated service boundaries.
+
+\subsection{Rationale behind Selected Methodology}
+
+\begin{guide}
+Explain why you selected the above approach and process model for this project.
+\end{guide}
+
+\textbf{Incremental Software Process Model:} Selected because EdhiConnect AI spans three user portals and over ten functional sub-domains. Building in testable increments allowed core authentication and emergency dispatch invariants to be stabilized and verified early with supervisor feedback before layering welfare, photo-compression, and arrival-reconciliation features on top, reducing integration risk compared to a rigid Waterfall lifecycle.
+
+\textbf{Object-Oriented Design:} Selected because humanitarian and dispatch operations involve rich real-world entities with strict state transitions and relationships (for example, an \texttt{EmergencyRequest} reserving an \texttt{Employee} unit and a \texttt{RoutePlayback} journey). Encapsulating serialization, validation, and transition guards inside typed model and service classes keeps the codebase modular, prevents duplicated business logic across portals, and simplifies unit testing.
+
+\section{Project Contribution}
+
+\begin{guide}
+Describe the original value added by your project. Focus on what is new,
+better or different.
+\end{guide}
+
+EdhiConnect AI contributes an end-to-end, verified multi-portal coordination architecture tailored to emergency and humanitarian relief operations:
+\begin{itemize}
+  \item \textbf{Dual-Identifier Single-Account Resolution:} Citizens and drivers can authenticate with either a formatted 13-digit CNIC or a normalized Pakistani mobile number resolved via opaque \texttt{login\_aliases} documents to one Firebase UID, while preserving profile privacy and preventing enumeration.
+  \item \textbf{Transactional Fleet and Lifecycle Invariants:} Unique \texttt{driver\_links} claims, 60-second driver dispatch offers with automatic two-miss off-duty protection, atomic unit reservation, arrival reconciliation (5 seconds after route completion), and eligible 60-second cancellations with 3-strike 24-hour abuse bans are enforced both in client transactions and in declarative Firestore \texttt{getAfter()} rules.
+  \item \textbf{Explainable Deterministic Triage:} \texttt{AITriageService} classifies incident priority (\texttt{P1}--\texttt{P3}), flags Haversine duplicates ($\leq 150$ m within 20 minutes), and produces human-readable fraud-risk reasons without relying on opaque external black-box APIs.
+  \item \textbf{Zero-Fee Trilingual Local Chatbot and Bounded Attachments:} \texttt{WelfareKnowledgeService} answers queries in English, Roman Urdu, and Urdu script using live database records and bundled offline knowledge without LLM API costs, while \texttt{PhotoCodec} strips metadata and bounds PNG previews to 256 KiB.
+\end{itemize}
+
+\section{Relevance to Course Modules}
+
+\begin{guide}
+Explain how the project is related to the courses studied during the degree.
+\end{guide}
+
+This project synthesizes knowledge across multiple core courses of the undergraduate Software Engineering curriculum:
+\begin{itemize}
+  \item \textbf{Software Engineering \& Requirements Engineering:} Application of incremental SDLC, IEEE 29148 SRS specification \cite{iso29148}, mockup-based requirement elicitation, UML 2.5.1 modeling \cite{omgUml2017}, and structured verification.
+  \item \textbf{Object-Oriented Programming:} Encapsulation of domain entities (\texttt{AppUser}, \texttt{EmergencyRequest}, \texttt{Employee}, \texttt{Donation}, \texttt{RoutePlayback}) and clean separation between UI widgets, Provider state, and service classes.
+  \item \textbf{Mobile Application & Web Engineering:} Single-codebase cross-platform UI development in Flutter and Dart \cite{flutterDocs} with responsive layouts across mobile (320 px--390 px) and desktop (1280 px) viewports.
+  \item \textbf{Database Systems:} NoSQL document modeling across 19 Cloud Firestore collections \cite{firestore}, atomic multi-document transactions, composite queries, and unique claim/lock collections.
+  \item \textbf{Artificial Intelligence:} Rule-based NLP keyword triage, explainable multi-factor fraud scoring, Haversine duplicate detection, and local token-aliased multilingual chatbot retrieval.
+  \item \textbf{Human--Computer Interaction (HCI):} Accessible interfaces featuring map-pin confirmation, high-contrast mode, adjustable text scaling, and clear status progression indicators.
+  \item \textbf{Information Security:} Firebase Authentication, non-elevatable role profiles, anti-enumeration alias lookups, cross-document security rules, and metadata-stripped bounded image uploads.
+\end{itemize}

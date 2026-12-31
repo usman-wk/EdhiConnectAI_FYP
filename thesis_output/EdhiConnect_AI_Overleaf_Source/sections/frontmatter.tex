@@ -1,0 +1,162 @@
+%% =====================================================================
+%%  FRONT MATTER -- title pages, declaration, approval, executive summary,
+%%  abstract, acknowledgement, abbreviations, table of contents and lists.
+%%  Edit the text of each page below; the lists are generated automatically.
+%% =====================================================================
+\maketitle
+\frontmatter
+
+%% ---------------- Declaration ----------------
+\frontpage{Declaration}
+
+We hereby declare that this software, neither whole nor as a part has been
+copied out from any source. It is further declared that we have developed this
+software and accompanied report entirely on the basis of our personal efforts.
+If any part of this project is proved to be copied out from any source or found
+to be reproduction of some other, we will stand by the consequences. No portion
+of the work presented has been submitted of any application for any other
+degree or qualification of this or any other university or institute of
+learning.
+
+\vspace{1cm}
+\studentsignatures
+
+%% ---------------- Certificate of Approval ----------------
+\frontpage{Certificate of Approval}
+
+It is to certify that the final year project of \thedegreeshort{}
+``\theprojecttitle'' was developed by \studentnames{} under the supervision of
+``\MakeUppercase{\thesupervisor}''%
+\ifdefempty{\thecosupervisor}{}{ and co-supervisor ``\MakeUppercase{\thecosupervisor}''}
+and that in their opinion; it is fully adequate, in scope and quality for the
+degree of \thedegree.
+
+\vspace{2cm}
+\begin{center}
+\rule{6cm}{0.4pt}\\ \textbf{Supervisor}\\[2.2cm]
+\rule{6cm}{0.4pt}\\ \textbf{External Examiner}\\[2.2cm]
+\rule{6cm}{0.4pt}\\ \textbf{Head of Department}\\ \textbf{(Department of Computer Science)}
+\end{center}
+
+%% ---------------- Executive Summary ----------------
+\frontpage{Executive Summary}
+
+\begin{guide}
+Write the executive summary in one page or less, in proper paragraphs (no
+bullets). A reader who only reads this page should understand the whole
+project. Cover, in this order:
+\begin{enumerate}
+  \item the problem that exists in the current environment;
+  \item the shortcomings of the existing systems or practices;
+  \item the proposed system and how it solves the problem;
+  \item its main modules, components and technologies;
+  \item the main outcomes and benefits of the project.
+\end{enumerate}
+\end{guide}
+
+Emergency response and humanitarian welfare services in Pakistan frequently depend on telephone hotlines, physical visits, and disconnected manual record keeping. During an urgent incident, citizens often struggle to communicate exact coordinates, provide complete incident details, locate the nearest aid center, or track whether an ambulance has been dispatched. At the same time, dispatch staff and welfare coordinators face significant difficulty managing incoming emergency requests, linking drivers to operational vehicles, verifying monetary and material donations, coordinating blood donor availability, and publishing missing-person bulletins across separate channels without losing synchronization.
+
+Existing digital platforms address only isolated fragments of this workflow. Voice helplines such as 115 and 1122 connect callers to operators without offering end-to-end map tracking or integrated welfare services, regional emergency apps are restricted to specific provinces, and crowdfunding portals focus solely on fundraising rather than ambulance coordination or community welfare. None of these systems unite emergency dispatch, driver mission management, humanitarian welfare workflows, and explainable decision support inside a single role-based architecture.
+
+To bridge this gap, \textbf{EdhiConnect AI} has been developed as a cross-platform mobile and web system that brings citizens, ambulance drivers, and headquarters (HQ) operators into one synchronized cloud-backed platform. Citizens can submit emergency and SOS requests using GPS positioning or interactive map pins, follow live road-route ambulance progress, contribute monetary, ration, or clothing donations with EasyPaisa QR and transaction-ID verification, register or search the blood bank directory, publish missing-person reports with photos, view first-aid guidance and Edhi centers, and interact with a trilingual welfare assistant. Drivers receive 60-second dispatch offers for their linked unit and update mission stages through completion, while HQ operators oversee triage queues, ambulance fleet and driver linking, welfare approvals, user administration, and audit records.
+
+The platform is built with Flutter and Dart for Android and web, backed by Firebase Authentication, Cloud Firestore with multi-document transactions and strict Firestore/Storage security rules, OpenStreetMap tiles via \texttt{flutter\_map}, OSRM road-routing, Nominatim geocoding, and an optional Node.js 22 Cloud Functions arrival worker. Core intelligence is delivered by deterministic \texttt{AITriageService} rules for priority classification, Haversine duplicate detection, and explainable prank/fraud risk scoring, alongside a local \texttt{WelfareKnowledgeService} assistant supporting English, Roman Urdu, and Urdu queries and a bounded PNG photo codec. Verification confirms 193 passing Flutter unit and widget tests, 73 passing Firebase emulator security-rule tests, 12 passing Cloud Functions tests, clean static analysis, and both Android APK and Web release builds.
+
+%% ---------------- Abstract ----------------
+\frontpage{Abstract}
+
+\begin{guide}
+Write the abstract as \textbf{one paragraph} of about 10 sentences, in this order:
+\begin{itemize}
+  \item \textbf{Rationale} (1 sentence): why the project is needed.
+  \item \textbf{Existing system} (2 sentences): the current state of existing
+        systems or practices.
+  \item \textbf{Targeted challenges} (2 sentences): the problems or
+        opportunities the project addresses.
+  \item \textbf{Gap} (1 sentence): the unmet need that the project fills.
+  \item \textbf{Objectives} (3 sentences): what the project intends to achieve.
+  \item \textbf{Significance} (1 sentence): the key benefit of the final product.
+\end{itemize}
+\end{guide}
+
+Timely coordination of emergency medical response and humanitarian welfare is critical for saving lives and supporting vulnerable communities, yet citizens and relief operators still lack a unified digital platform. Existing emergency practices rely heavily on voice helplines and manual dispatch logs that cannot provide transparent, real-time mission tracking to callers or synchronized fleet visibility to staff. Meanwhile, existing digital tools are fragmented across regional ambulance apps, standalone blood-donor groups, and dedicated donation websites that operate in isolation from emergency response. This project addresses the challenges of inaccurate verbal location reporting, delayed or duplicate incident dispatch, unverified prank submissions, and disconnected management of donations, blood needs, and missing-person cases. It also resolves the operational risk of stale assignments and race conditions when multiple operators and drivers update shared ambulance records concurrently. No existing open humanitarian prototype combines role-based emergency dispatch, atomic vehicle-to-driver coordination, explainable incident triage, and integrated welfare services within one verified cloud architecture. EdhiConnect AI aims to deliver a unified Flutter mobile and web platform connecting Citizen, Driver, and Admin HQ portals over Firebase Authentication and Cloud Firestore with strict role- and ownership-based security rules. It further aims to automate incident priority classification, duplicate detection within 150 meters and 20 minutes, explainable fraud-risk scoring, shared OSRM road-route playback, and trilingual local guidance without external LLM API fees. Finally, the project validates all transactional invariants, authorization boundaries, and responsive interfaces through automated Flutter, Cloud Functions, and Firebase emulator test suites. Ultimately, EdhiConnect AI demonstrates a reliable, accountable, and extensible digital model that reduces coordination delays and improves transparency across both emergency response and community welfare operations.
+
+%% ---------------- Acknowledgement ----------------
+\frontpage{Acknowledgement}
+
+All praise is to Almighty Allah who bestowed upon us a minute portion of His
+boundless knowledge by virtue of which we were able to accomplish this
+challenging task.
+
+We are greatly indebted to our project supervisor ``\thesupervisor''%
+\ifdefempty{\thecosupervisor}{}{ and our co-supervisor ``\thecosupervisor''}.
+Without their personal supervision, advice and valuable guidance, completion of
+this project would have been doubtful. We are deeply indebted to them for their
+encouragement and continual help during this work.
+
+We are also thankful to our parents and family who have been a constant source
+of encouragement for us and brought us the values of honesty and hard work.
+
+\vspace{1cm}
+\studentsignatures
+
+%% ---------------- Abbreviations ----------------
+\frontpage{Abbreviations}
+
+%% Keep entries in alphabetical order. Add only abbreviations used in the report.
+\begin{center}
+\begin{longtable}{|p{3.2cm}|p{10.4cm}|}
+\hline
+\textbf{Abbreviation} & \textbf{Full Form} \\ \hline
+\endfirsthead
+\hline
+\textbf{Abbreviation} & \textbf{Full Form} \\ \hline
+\endhead
+\textbf{AI} & Artificial Intelligence \\ \hline
+\textbf{API} & Application Programming Interface \\ \hline
+\textbf{APK} & Android Package Kit \\ \hline
+\textbf{CNIC} & Computerized National Identity Card \\ \hline
+\textbf{DB} & Database \\ \hline
+\textbf{DFD} & Data Flow Diagram \\ \hline
+\textbf{DRD} & Data Representation Diagram \\ \hline
+\textbf{FCM} & Firebase Cloud Messaging \\ \hline
+\textbf{FR} & Functional Requirement \\ \hline
+\textbf{FR-ADM} & Functional Requirement --- Administration \\ \hline
+\textbf{FR-BLD} & Functional Requirement --- Blood Donation \\ \hline
+\textbf{FR-DON} & Functional Requirement --- Donation \\ \hline
+\textbf{FR-EMP} & Functional Requirement --- Employee \\ \hline
+\textbf{FR-ERM} & Functional Requirement --- Emergency Request Management \\ \hline
+\textbf{FYP} & Final Year Project \\ \hline
+\textbf{GPS} & Global Positioning System \\ \hline
+\textbf{GUI} & Graphical User Interface \\ \hline
+\textbf{HCI} & Human--Computer Interaction \\ \hline
+\textbf{HQ} & Headquarters \\ \hline
+\textbf{ID} & Identifier \\ \hline
+\textbf{JSON} & JavaScript Object Notation \\ \hline
+\textbf{NFR} & Non-Functional Requirement \\ \hline
+\textbf{NLP} & Natural Language Processing \\ \hline
+\textbf{OOP} & Object-Oriented Programming \\ \hline
+\textbf{OSM} & OpenStreetMap \\ \hline
+\textbf{OSRM} & Open Source Routing Machine \\ \hline
+\textbf{PNG} & Portable Network Graphics \\ \hline
+\textbf{QR} & Quick Response Code \\ \hline
+\textbf{REST} & Representational State Transfer \\ \hline
+\textbf{SDD} & Software Design Description \\ \hline
+\textbf{SOS} & Save Our Souls (Emergency Distress Signal) \\ \hline
+\textbf{SRS} & Software Requirements Specification \\ \hline
+\textbf{TID} & Transaction Identifier \\ \hline
+\textbf{UC} & Use Case \\ \hline
+\textbf{UI} & User Interface \\ \hline
+\textbf{UID} & User Identifier \\ \hline
+\textbf{UML} & Unified Modeling Language \\ \hline
+\textbf{UX} & User Experience \\ \hline
+\end{longtable}
+\end{center}
+
+%% ---------------- Table of contents and lists (automatic) ----------------
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables

@@ -117,7 +117,6 @@ class _AdminDatabaseViewState extends State<AdminDatabaseView> {
         ),
       ),
     );
-    // Dispose after the dialog's closing animation releases its fields.
     await Future<void>.delayed(const Duration(milliseconds: 250));
     idController.dispose();
     body.dispose();

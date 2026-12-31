@@ -118,7 +118,6 @@ class _AdminDonationsViewState extends State<AdminDonationsView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Summary Cards
             Row(
               children: [
                 Expanded(
@@ -220,7 +219,6 @@ class _AdminDonationsViewState extends State<AdminDonationsView> {
             ),
             const SizedBox(height: 20),
 
-            // Filter Tabs
             Wrap(
               runSpacing: 8,
               children: ['All', 'Pending', 'Verified'].map((f) {
@@ -249,7 +247,6 @@ class _AdminDonationsViewState extends State<AdminDonationsView> {
             ),
             const SizedBox(height: 14),
 
-            // Donations List
             if (filtered.isEmpty)
               Container(
                 width: double.infinity,

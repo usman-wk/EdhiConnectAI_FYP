@@ -113,7 +113,6 @@ class _AIChatbotScreenState extends State<AIChatbotScreen> {
     }
     if (!mounted) return;
 
-    // Scroll to bottom
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -194,7 +193,6 @@ class _AIChatbotScreenState extends State<AIChatbotScreen> {
       ),
       child: Column(
         children: [
-          // Messages Feed
           Expanded(
             child: StreamBuilder<List<ChatMessage>>(
               stream: firestore.getChatStream(),
@@ -430,7 +428,6 @@ class _AIChatbotScreenState extends State<AIChatbotScreen> {
             ),
           ),
 
-          // Suggestion Chips
           Container(
             color: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -469,7 +466,6 @@ class _AIChatbotScreenState extends State<AIChatbotScreen> {
             ),
           ),
 
-          // Message Input Field
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(

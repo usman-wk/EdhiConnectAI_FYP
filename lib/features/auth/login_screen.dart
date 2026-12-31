@@ -92,7 +92,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       const BrandLogo(size: 88, showSurface: true),
                       const SizedBox(height: 16),
 
-                      // Brand Typography
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Row(
@@ -198,7 +197,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 20),
 
-                      // Input Fields
                       CustomTextField(
                         key: ValueKey(_usePhone),
                         label: _usePhone
@@ -243,7 +241,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 26),
 
-                      // Sign In Button
                       CustomButton(
                         text: 'Sign In to Dashboard',
                         icon: Icons.arrow_forward_rounded,

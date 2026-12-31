@@ -305,7 +305,6 @@ try {
     await assertFails(updateDoc(doc(citizen, 'route_demos', 'unit1'), { pausedAt: serverTimestamp() }));
   });
   await test('Simulated assignment, pause, arrival and completion commit without driver login', async () => {
-    // Request fixture only: normal requests are created by citizens, not admin.
     await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'emergency_requests', 'virtual-job'), {
       userId: 'citizen', status: 'Pending', assignedEmployeeId: null, createdAt: Timestamp.now(),
     }));
@@ -573,7 +572,6 @@ try {
     assert.equal((await getDoc(doc(publicDb, 'login_aliases', 'cnic_6110199988771'))).exists(), false);
     await assertFails(getDoc(doc(created, 'donations', 'created-donation')));
   });
-  // ---------------- Driver acknowledgement (60-second offers) ----------------
   const ackDriver = env.authenticatedContext('ack-driver').firestore();
   const ackDriver2 = env.authenticatedContext('ack-driver2').firestore();
   const longAgo = Timestamp.fromMillis(Date.now() - 2 * 60 * 1000);
@@ -586,7 +584,6 @@ try {
     const base = { userId: 'citizen', status: 'Pending', assignedEmployeeId: null, fraudRiskLevel: 'Low', isVerified: true,
       offerId: null, offerEmployeeId: null, offerAt: null, offerAttempts: 0, skippedEmployeeIds: [], dispatchAlert: false, createdAt: Timestamp.now() };
     await setDoc(doc(db, 'emergency_requests', 'ack-job'), base);
-    // A job whose offer to ackB went out two minutes ago and was never answered.
     await setDoc(doc(db, 'emergency_requests', 'ack-stale'), { ...base, offerId: 'stale-offer', offerEmployeeId: 'ackB', offerAt: longAgo, offerAttempts: 1 });
     await setDoc(doc(db, 'dispatch_offers', 'stale-offer'), { requestId: 'ack-stale', requestUserId: 'citizen', employeeId: 'ackB',
       driverUserId: 'ack-driver2', outcome: 'pending', offeredAt: longAgo, respondedAt: null });
@@ -651,7 +648,6 @@ try {
     tx.update(doc(citizen, 'dispatch_offers', 'stale-offer'), { outcome: 'missed', respondedAt: serverTimestamp() });
   })));
   await test('A missed offer cannot be rewritten as accepted', () => assertFails(updateDoc(doc(ackDriver2, 'dispatch_offers', 'stale-offer'), { outcome: 'accepted', respondedAt: serverTimestamp() })));
-  // ---------------- Auto-offline after 2 missed offers in a row ----------------
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'employees', 'ackC'), { userId: 'ack-driver', role: 'driver', status: 'available', activeRequestId: '', missedStreak: 1, lastMissedOfferId: 'old-miss' });
@@ -669,7 +665,6 @@ try {
   await test('Second miss in a row takes the driver off duty', () => assertSucceeds(missTwice({ missedStreak: 2, lastMissedOfferId: 'miss-2', status: 'offline', autoOfflineAt: serverTimestamp() })));
   await test('A citizen cannot take a driver off duty without a missed offer', () => assertFails(updateDoc(doc(citizen, 'employees', 'ackA'), { status: 'offline', autoOfflineAt: serverTimestamp(), missedStreak: 9, lastMissedOfferId: 'offer-2' })));
   await test('Driver switches back on duty and the auto-offline mark clears', () => assertSucceeds(updateDoc(doc(ackDriver, 'employees', 'ackC'), { status: 'available', autoOfflineAt: null, missedStreak: 0 })));
-  // ---------------- Payment Transaction ID lock ----------------
   const payDonation = (db, uid, id, tid) => {
     const { writeBatch } = firestoreMod;
     const batch = writeBatch(db);

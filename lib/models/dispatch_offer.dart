@@ -2,19 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'employee.dart';
 
-/// One "will you take this patient?" offer made to one ambulance driver.
-///
-/// A linked driver must accept within [DispatchOffer.window]. If they decline
-/// or let it time out, the request moves to the next-nearest unit. Missed
-/// offers are the driver penalties shown to HQ.
 class DispatchOffer {
-  /// How long a driver has to acknowledge an automatic assignment.
   static const window = Duration(seconds: 60);
 
-  /// After this many declines/timeouts on one request, HQ gets a red alert.
   static const alertAfterAttempts = 3;
 
-  /// Missed offers in a row before the app takes a driver off duty.
   static const autoOfflineAfterMisses = 2;
 
   static const pending = 'pending';
@@ -64,13 +56,11 @@ class DispatchOffer {
   bool get isPending => outcome == pending;
   DateTime? get expiresAt => offeredAt?.add(window);
 
-  /// Pending and still inside the acknowledgement window.
   bool isLive(DateTime now) {
     final expiry = expiresAt;
     return isPending && expiry != null && now.isBefore(expiry);
   }
 
-  /// Pending but the window has passed: anyone involved may mark it missed.
   bool isExpired(DateTime now, {Duration grace = Duration.zero}) {
     final expiry = expiresAt;
     return isPending && expiry != null && !now.isBefore(expiry.add(grace));
@@ -83,7 +73,6 @@ class DispatchOffer {
     return left.isNegative ? Duration.zero : left;
   }
 
-  /// Seconds the driver took to accept or decline; null for missed/pending.
   int? get responseSeconds {
     if (offeredAt == null || respondedAt == null) return null;
     if (outcome != accepted && outcome != declined) return null;
@@ -125,7 +114,6 @@ class DispatchOffer {
     DocumentSnapshot<Map<String, dynamic>> snapshot,
   ) => DispatchOffer.fromMap(snapshot.data() ?? {}, docId: snapshot.id);
 
-  /// Fields written when the offer is created; offeredAt is set by the caller.
   Map<String, dynamic> toCreateMap() => {
     'requestId': requestId,
     'requestUserId': requestUserId,
@@ -166,7 +154,6 @@ class DispatchOffer {
       );
 }
 
-/// HQ's per-driver responsiveness summary (the "Driver accountability" table).
 class DriverAccountability {
   final Employee unit;
   final int offers;
@@ -188,12 +175,10 @@ class DriverAccountability {
     this.history = const [],
   });
 
-  /// Units without a linked driver account accept automatically.
   bool get autoAccepts => unit.userId.isEmpty;
 
   double get acceptanceRate => offers == 0 ? 0 : accepted / offers;
 
-  /// Simple traffic-light: red at 3+ penalties, amber at 1-2.
   String get riskLevel => missed >= 3
       ? 'high'
       : missed >= 1

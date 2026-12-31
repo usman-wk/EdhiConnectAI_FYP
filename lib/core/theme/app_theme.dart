@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
-/// AppTheme defines the complete Material 3 theme configuration for EdhiConnect AI.
 class AppTheme {
   AppTheme._();
 

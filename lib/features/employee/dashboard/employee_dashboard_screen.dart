@@ -174,8 +174,6 @@ class _EmployeeDashboardScreenState extends State<EmployeeDashboardScreen> {
               .driverAccountability()
               .where((r) => r.unit.employeeId == driver.employeeId)
               .firstOrNull;
-          // A Column (not a lazy ListView) keeps the jobs StreamBuilder alive
-          // when the offer card or response record appears above it.
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(

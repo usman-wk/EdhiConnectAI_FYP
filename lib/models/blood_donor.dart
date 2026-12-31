@@ -5,7 +5,7 @@ class BloodDonor {
   final String userId;
   final String userName;
   final String userPhone;
-  final String bloodGroup; // 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'
+  final String bloodGroup;
   final bool availability;
   final String city;
   final DateTime? createdAt;

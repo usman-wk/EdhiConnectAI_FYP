@@ -9,13 +9,12 @@ class MissingPersonReport {
   final String description;
   final String contactName;
   final String contactPhone;
-  final String status; // 'Searching', 'Found', 'Reunited'
+  final String status;
   final DateTime reportedAt;
   final String photoUrl;
   final DateTime? lastSeenAt;
   final String userId;
 
-  /// City where the person was last seen ('' for older reports).
   final String city;
   final double? lastSeenLat;
   final double? lastSeenLng;

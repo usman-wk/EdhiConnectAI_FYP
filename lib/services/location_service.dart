@@ -9,19 +9,17 @@ import 'package:http/http.dart' as http;
 class LocationService {
   LocationService._();
 
-  // Default campus / city coordinates: Abbottabad, Pakistan (COMSATS / Edhi Mandian)
   static const LatLng defaultLocation = LatLng(34.1986, 73.2312);
   static const String defaultAddress =
       'Mandian, Main Mansehra Road, Abbottabad';
 
-  /// Calculate great-circle distance between two points in kilometers using Haversine formula
   static double calculateDistanceInKm(
     double lat1,
     double lon1,
     double lat2,
     double lon2,
   ) {
-    const double p = 0.017453292519943295; // Math.PI / 180
+    const double p = 0.017453292519943295;
     final double a =
         0.5 -
         math.cos((lat2 - lat1) * p) / 2 +
@@ -29,10 +27,9 @@ class LocationService {
             math.cos(lat2 * p) *
             (1 - math.cos((lon2 - lon1) * p)) /
             2;
-    return 12742 * math.asin(math.sqrt(a)); // 2 * R; R = 6371 km
+    return 12742 * math.asin(math.sqrt(a));
   }
 
-  /// Estimate arrival time in minutes based on distance and average response speed (45 km/h)
   static int calculateEtaMinutes(
     double distanceKm, {
     double averageSpeedKmH = 45.0,
@@ -42,7 +39,6 @@ class LocationService {
     return minutes < 2 ? 2 : minutes;
   }
 
-  /// Calculates the initial forward azimuth/bearing (in degrees, 0..360) between two coordinates
   static double calculateBearing(LatLng start, LatLng dest) {
     if (start.latitude == dest.latitude && start.longitude == dest.longitude) {
       return 0.0;
@@ -63,8 +59,6 @@ class LocationService {
     return (radians * radToDeg + 360.0) % 360.0;
   }
 
-  /// Trims a road-following route so it smoothly starts right at the current vehicle position
-  /// and continues along the forward route path to the destination without gaps or jumps.
   static List<LatLng> trimRouteAhead(
     List<LatLng> fullRoute,
     LatLng currentPosition,
@@ -95,7 +89,6 @@ class LocationService {
     return [currentPosition, ...fullRoute.sublist(closestIdx + 1)];
   }
 
-  /// Request permission and fetch current GPS/Browser location
   static Future<LatLng> getCurrentLocation({bool allowFallback = true}) async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -142,7 +135,6 @@ class LocationService {
     }
   }
 
-  /// A battery-conscious live position feed for an on-duty ambulance.
   static Stream<LatLng> watchCurrentLocation() async* {
     final initial = await getCurrentLocation(allowFallback: false);
     yield initial;
@@ -155,7 +147,6 @@ class LocationService {
     ).map((position) => LatLng(position.latitude, position.longitude));
   }
 
-  /// Reverse geocode coordinates to real place name via OpenStreetMap Nominatim
   static Future<String> getAddressFromCoordinates(
     double latitude,
     double longitude,
@@ -183,11 +174,9 @@ class LocationService {
       debugPrint('Reverse geocode error: $e');
     }
 
-    // Coordinates fallback if offline or request timeout
     return 'Location (${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)})';
   }
 
-  /// Launch turn-by-turn driving directions in Google Maps
   static Future<bool> openGoogleMapsNavigation(
     double latitude,
     double longitude,

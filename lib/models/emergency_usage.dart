@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/constants/app_constants.dart';
 import 'emergency_request.dart';
 
-/// Mirrors the server-enforced policy. Server timestamps are authoritative.
 class EmergencyUsage {
   static const cancellationWindow = Duration(seconds: 60);
   static const countingWindow = Duration(hours: 24);

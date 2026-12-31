@@ -10,7 +10,6 @@ import '../../services/firestore_service.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 
-/// Citizen-facing "we are asking the nearest driver" status with a countdown.
 class DriverSearchStatus extends StatefulWidget {
   final EmergencyRequest request;
   const DriverSearchStatus({super.key, required this.request});

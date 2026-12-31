@@ -131,7 +131,6 @@ class CustomButton extends StatelessWidget {
   }
 }
 
-/// SosPulsingButton is the primary emergency action widget on the home dashboard.
 class SosPulsingButton extends StatefulWidget {
   final VoidCallback onTap;
   final double size;
@@ -200,7 +199,6 @@ class _SosPulsingButtonState extends State<SosPulsingButton>
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Outer Ripple Wave
               Transform.scale(
                 scale: _wave1.value,
                 child: Container(
@@ -218,7 +216,6 @@ class _SosPulsingButtonState extends State<SosPulsingButton>
                 ),
               ),
 
-              // Mid Ripple Wave
               Transform.scale(
                 scale: _wave2.value,
                 child: Container(
@@ -239,7 +236,6 @@ class _SosPulsingButtonState extends State<SosPulsingButton>
                 ),
               ),
 
-              // Core Tactile Pulsing Button
               Transform.scale(
                 scale: (_isPressed ? 0.94 : _pulse.value),
                 child: Container(

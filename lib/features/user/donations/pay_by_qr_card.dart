@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/payment_accounts.dart';
 import '../../../core/theme/app_colors.dart';
 
-/// QR to scan, account check, download and a numbered "how to pay" guide.
 class PayByQrCard extends StatelessWidget {
   final PaymentAccount account;
   final double amount;

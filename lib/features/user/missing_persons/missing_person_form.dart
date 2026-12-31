@@ -40,7 +40,6 @@ class _MissingPersonFormState extends State<MissingPersonForm> {
     _phone.text = user?.phone ?? '';
     final own = PakistanCities.normalize(user?.city);
     _city = own.isEmpty ? PakistanCities.defaultCity : own;
-    // Typing "Lahore railway station" pre-selects Lahore until a city is picked.
     _location.addListener(() {
       final named = PakistanCities.normalize(_location.text);
       if (!_cityChosen && named.isNotEmpty && named != _city) {

@@ -69,7 +69,6 @@ class _AdminBloodBankViewState extends State<AdminBloodBankView> {
           ),
         ),
         const SizedBox(height: 16),
-        // Urgent Needs Section
         const Text(
           'Active Hospital Blood Requests',
           style: TextStyle(
@@ -182,7 +181,6 @@ class _AdminBloodBankViewState extends State<AdminBloodBankView> {
 
         const SizedBox(height: 24),
 
-        // Registered Donors Filter
         const Text(
           'Registered Blood Donors Registry',
           style: TextStyle(

@@ -52,7 +52,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _ensureCity());
   }
 
-  /// First sign-in: work out the citizen's city from GPS (or the default).
   Future<void> _ensureCity() async {
     if (!mounted) return;
     final auth = context.read<AuthService>();
@@ -182,7 +181,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           ],
         ),
         actions: [
-          // Quick Helpline Pill
           InkWell(
             onTap: () => openDialer(context, '115'),
             borderRadius: BorderRadius.circular(20),
@@ -294,7 +292,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Prominent SOS Hero Card with Multi-Ring Pulse
                   if (user != null) EmergencyPolicyBanner(userId: user.id),
                   if (user != null)
                     Padding(
@@ -416,14 +413,12 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                         ),
                         const SizedBox(height: 24),
 
-                        // 3D Multi-Ring Ambient Pulse SOS Core
                         SosPulsingButton(
                           onTap: () => _triggerSosQuickSheet(context),
                         ),
 
                         const SizedBox(height: 20),
 
-                        // 1-Tap Quick Category Selector Strip
                         Text(
                           'Or choose quick emergency category:',
                           style: GoogleFonts.inter(
@@ -466,7 +461,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
 
                   const SizedBox(height: 24),
 
-                  // Active Requests Live Tracking HUD
                   StreamBuilder<List<EmergencyRequest>>(
                     stream: firestore.getUserRequestsStream(user?.id ?? ''),
                     builder: (context, snapshot) {
@@ -716,7 +710,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     },
                   ),
 
-                  // Quick Help Services Section (2x3 Grid)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -838,7 +831,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
 
                   const SizedBox(height: 28),
 
-                  // Live Community Impact Ticker
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
@@ -998,7 +990,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   }
 }
 
-/// Modal bottom sheet for quick emergency request submission (Matching SDD Screen 4)
 class _QuickSosModalSheet extends StatefulWidget {
   final String? initialCategory;
   final RequestLocation? initialLocation;
@@ -1099,7 +1090,6 @@ class _QuickSosModalSheetState extends State<_QuickSosModalSheet> {
     );
 
     try {
-      // Availability is only a hint; dispatch confirms its atomic reservation.
       final nearest = firestore.findNearestAvailableAmbulance(
         _latitude,
         _longitude,
@@ -1160,7 +1150,6 @@ class _QuickSosModalSheetState extends State<_QuickSosModalSheet> {
           ),
         );
 
-        // Transition smoothly into live tracking screen
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -1235,7 +1224,6 @@ class _QuickSosModalSheetState extends State<_QuickSosModalSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Categories Chips
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -1260,7 +1248,6 @@ class _QuickSosModalSheetState extends State<_QuickSosModalSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Location Input with Map Picker & Live GPS Buttons
             Row(
               children: [
                 Expanded(

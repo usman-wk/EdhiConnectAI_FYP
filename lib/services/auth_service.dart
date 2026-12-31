@@ -27,7 +27,6 @@ class AuthService extends ChangeNotifier {
   bool get isLiveFirebase =>
       DefaultFirebaseOptions.isConfigured && _fbAuth != null;
 
-  /// Offline credentials are available only to explicitly opted-in tests.
   AuthService({this.allowOffline = false}) {
     try {
       if (DefaultFirebaseOptions.isConfigured) {
@@ -81,8 +80,6 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Public aliases contain only an opaque Auth email. Personal profiles and
-  // roles remain private, and Firebase Auth always verifies the password.
   Future<String> _resolveAuthEmail(String identifier, bool usePhone) async {
     if (!usePhone && identifier.contains('@')) return identifier;
     final key = usePhone
@@ -91,7 +88,6 @@ class AuthService extends ChangeNotifier {
     final alias = await _firestore!.collection('login_aliases').doc(key).get();
     final email = alias.data()?['authEmail'];
     if (email is String && email.endsWith('@citizen.edhi.org')) return email;
-    // Existing CNIC accounts can continue using their original identity.
     if (!usePhone) {
       return '${AppUser.cleanCnic(identifier)}@citizen.edhi.org';
     }
@@ -203,7 +199,6 @@ class AuthService extends ChangeNotifier {
       final digits = AppUser.cleanCnic(cnic);
       final normalizedPhone = AppUser.normalizePhone(phone);
       if (isLiveFirebase) {
-        // Catch duplicates before creating an Auth account.
         final aliases = await Future.wait([
           _firestore!.collection('login_aliases').doc('cnic_$digits').get(),
           _firestore!
@@ -217,8 +212,6 @@ class AuthService extends ChangeNotifier {
           );
         }
       }
-      // A random Auth identity prevents the public alias from exposing a CNIC,
-      // phone number, contact email, UID, role or password.
       final random = Random.secure();
       final opaqueId = base64UrlEncode(
         List.generate(16, (_) => random.nextInt(256)),
@@ -274,8 +267,6 @@ class AuthService extends ChangeNotifier {
           final cnicAlias = await transaction.get(cnicAliasRef);
           final phoneAlias = await transaction.get(phoneAliasRef);
           if (claim.exists || cnicAlias.exists || phoneAlias.exists) {
-            // Throwing a Dart error inside this web SDK callback can lose the
-            // message across the JavaScript Future bridge. Return an outcome.
             return false;
           }
           transaction.set(claimRef, {'userId': user.id});
@@ -300,7 +291,6 @@ class AuthService extends ChangeNotifier {
       return true;
     } catch (e) {
       _errorMessage = _message(e);
-      // Roll back the new Auth account if the profile/unique phone claim failed.
       if (createdAuthUser != null && !profileSaved) {
         try {
           await createdAuthUser.delete();
@@ -347,7 +337,6 @@ class AuthService extends ChangeNotifier {
     );
   }
 
-  /// Saves the signed-in user's home city (GPS-detected or chosen).
   Future<void> updateOwnCity(String city, {String source = 'manual'}) async {
     final user = _currentUser;
     if (user == null) return;

@@ -7,7 +7,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../models/emergency_request.dart';
 import '../../../services/firestore_service.dart';
 
-/// Red HQ alert: patients whose offers were refused or missed several times.
 class DispatchAlertBanner extends StatelessWidget {
   final List<EmergencyRequest> requests;
   final VoidCallback onOpenMap;

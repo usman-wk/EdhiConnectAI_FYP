@@ -87,11 +87,9 @@ void main() {
         );
       }
     }
-    // Only the two test units are on duty.
     for (final unit in service.getAvailableDrivers()) {
       await service.toggleDriverAvailability(unit.employeeId, false);
     }
-    // Move two registered driver accounts onto the test ambulances.
     for (final u in [_near, _far]) {
       await service.linkDriverAccount(u.userId, '');
       await service.addEmployee(u.copyWith(userId: ''));
@@ -200,8 +198,8 @@ void main() {
     await service.declineDispatchOffer(
       service.pendingOfferForDriver(_far.userId)!.offerId,
     );
-    await service.dispatchQueuedRequests(); // restarts the round
-    await service.dispatchQueuedRequests(); // offers nearest again
+    await service.dispatchQueuedRequests();
+    await service.dispatchQueuedRequests();
     final restarted = await job(id);
     expect(restarted.dispatchAlert, isTrue);
     expect(restarted.offerEmployeeId, _near.employeeId);
@@ -356,7 +354,7 @@ void main() {
       expect(find.text('Your response record'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       auth.dispose();
-      service.dispose(); // stops the journey ticker inside the fake clock
+      service.dispose();
       disposed = true;
     });
 

@@ -5,8 +5,8 @@ class Donation {
   final String userId;
   final String userName;
   final double amount;
-  final String donationType; // 'monetary', 'ration', 'clothing'
-  final String status; // 'Pending', 'Verified', 'Completed'
+  final String donationType;
+  final String status;
   final String notes;
   final String campaign;
   final String photoUrl;
@@ -15,7 +15,6 @@ class Donation {
   final String paymentStatus;
   final DateTime? createdAt;
 
-  /// HQ's reason when a payment is rejected (e.g. TID not found).
   final String reviewNote;
 
   bool get isAwaitingVerification => paymentStatus == 'AwaitingVerification';

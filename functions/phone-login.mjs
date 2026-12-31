@@ -10,7 +10,6 @@ export function normalizePhone(raw) {
   return /^923[0-9]{9}$/.test(digits) ? `+${digits}` : '';
 }
 
-// Identity resolution stays on the server. The client receives only a session token.
 export function createPhoneLogin({limitAttempt, findAccount, signInWithPassword, verifyIdToken, createCustomToken}) {
   return async (body, ip) => {
     const phone = normalizePhone(body?.phone);

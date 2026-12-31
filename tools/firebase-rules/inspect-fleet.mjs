@@ -1,4 +1,3 @@
-// Read-only fleet diagnostic using the local Firebase CLI session.
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';

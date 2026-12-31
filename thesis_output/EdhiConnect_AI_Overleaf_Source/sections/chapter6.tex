@@ -1,0 +1,38 @@
+\chapter{Conclusion and Future Work}\label{ch:conclusion}
+
+This chapter summarizes the outcomes achieved by EdhiConnect AI in relation to the objectives defined in \chapref{ch:intro} and outlines future engineering enhancements that can extend the platform beyond its current academic prototype scope.
+
+\section{Conclusion}
+
+\begin{guide}
+Write a reflective summary of the whole project that links back to the
+objectives stated in \chapref{ch:intro}.
+\end{guide}
+
+EdhiConnect AI was designed and implemented as a unified, cross-platform emergency response and humanitarian welfare system connecting Citizens, Ambulance Drivers, and Headquarters (HQ) operators over a shared Firebase cloud backend. Addressing the fragmentation and coordination delays of traditional voice-only helplines and disconnected welfare channels, the platform delivers role-based Android and web portals synchronized in real time through Cloud Firestore snapshot listeners and declarative security rules.
+
+All primary objectives established in \chapref{ch:intro} were achieved:
+\begin{itemize}
+  \item \textbf{Identity & Access (OB-1, OB-7):} Dual CNIC and Pakistani mobile-number authentication resolves cleanly to one Firebase UID via opaque \texttt{login\_aliases}, while 498 lines of Firestore security rules enforce strict role boundaries and prevent privilege escalation.
+  \item \textbf{Emergency Intake & Explainable Triage (OB-2, OB-3):} Citizens submit located emergency requests via device GPS or confirmed OpenStreetMap pins; \texttt{AITriageService} classifies priority (\texttt{Critical P1}--\texttt{Standard P3}), flags Haversine duplicates ($\leq 150\text{ m}$ within 20 minutes), and computes explainable fraud-risk scores.
+  \item \textbf{Atomic Dispatch & Route Synchronization (OB-4):} Unique \texttt{driver\_links} claims, 60-second driver dispatch offers with two-miss off-duty protection, transactional unit reservation, OSRM road-route playback, 5-second post-arrival reconciliation, mission completion, and 60-second cancellations with 3-strike bans preserve data consistency across concurrent sessions.
+  \item \textbf{Integrated Humanitarian Services & Offline Guidance (OB-5, OB-6):} Monetary donations with EasyPaisa QR and duplicate-locked Transaction IDs, ration/clothing donations, blood-bank coordination, missing-person bulletins with metadata-stripped PNG attachments ($\leq 256\text{ KiB}$), and a zero-API-fee trilingual chatbot operate cohesively within one interface.
+\end{itemize}
+
+Verification across the implemented codebase confirms 193 passing Flutter unit and widget tests, 73 passing Firebase emulator authorization tests, 12 passing Cloud Functions tests, zero static-analysis issues, and successful Android APK and Web release builds. Together, these components establish an accountable, extensible academic prototype for coordinated humanitarian relief.
+
+\section{Future Work}
+
+\begin{guide}
+Describe possible enhancements that can take the system beyond its current
+scope.
+\end{guide}
+
+While EdhiConnect AI fulfills its target academic scope, several enhancements can expand its operational reach in future iterations:
+\begin{itemize}
+  \item \textbf{Live Payment Gateway Webhooks:} Integrate official EasyPaisa and JazzCash merchant APIs with server-verified payment callbacks to automate monetary donation verification rather than relying on manual HQ TID checks.
+  \item \textbf{Cloud Tasks Production Arrival Worker:} Deploy the unit-tested \texttt{scheduleAmbulanceArrival} and \texttt{commitAmbulanceArrival} Cloud Functions on a Firebase Blaze project so arrival reconciliation executes reliably even when all client apps are closed.
+  \item \textbf{Real-Time Hardware GPS Telemetry:} Replace timestamp-based \texttt{RoutePlayback} movement with continuous background GPS streaming from physical ambulance devices and driver smartphones.
+  \item \textbf{Data-Driven ML Triage & Speech Intake:} Train a supervised triage and urgency classifier on anonymized historical dispatch logs and add Urdu/Roman Urdu voice-to-text emergency intake for callers under acute distress.
+  \item \textbf{Offline SMS Fallback & Multi-Agency Federation:} Add SMS-based SOS fallback when mobile data is unavailable and support multi-organization center federation across regional rescue services.
+\end{itemize}

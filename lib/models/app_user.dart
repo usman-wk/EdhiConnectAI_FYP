@@ -6,17 +6,15 @@ class AppUser {
   final String email;
   final String phone;
   final String
-  cnic; // Computerized National Identity Card / Citizen Username (e.g. 37405-1234567-1)
-  final String role; // 'user', 'admin', 'employee'
+  cnic;
+  final String role;
   final String address;
   final String profileImage;
   final bool isActive;
   final DateTime? createdAt;
 
-  /// Home city used to group blood donors and missing persons ('' = not set).
   final String city;
 
-  /// How the city was chosen: 'gps', 'manual' or 'default'.
   final String citySource;
 
   const AppUser({
@@ -38,12 +36,10 @@ class AppUser {
   bool get isEmployee => role == 'employee';
   bool get isUser => role == 'user';
 
-  /// Strips all non-digit characters from raw CNIC string
   static String cleanCnic(String raw) {
     return raw.replaceAll(RegExp(r'[^0-9]'), '');
   }
 
-  /// Validates standard Pakistani 13-digit CNIC
   static bool isValidCnic(String raw) {
     return RegExp(
       r'^(?:[1-7][0-9]{12}|[1-7][0-9]{4}-[0-9]{7}-[0-9])$',
@@ -63,7 +59,6 @@ class AppUser {
       RegExp(r'^\+923[0-9]{9}$').hasMatch(normalizePhone(raw)) &&
       !RegExp(r'[a-zA-Z]').hasMatch(raw);
 
-  /// Formats raw or partial CNIC into standard Pakistani format: 12345-1234567-1
   static String formatCnic(String raw) {
     final digits = cleanCnic(raw);
     if (digits.length == 13) {

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-/// Reusable project brand mark with a graceful icon fallback for test builds.
 class BrandLogo extends StatelessWidget {
   final double size;
   final bool showSurface;

@@ -2,7 +2,6 @@ import 'dart:math';
 import 'package:latlong2/latlong.dart';
 import '../models/edhi_center.dart';
 
-/// Approximate CITY staging points for simulation, not verified office pins.
 class SimulatedFleet {
   static LatLng stagingPoint(EdhiCenter? center, LatLng fallback) {
     if (center?.hasCoordinates == true) {

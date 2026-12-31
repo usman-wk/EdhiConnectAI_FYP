@@ -1,0 +1,200 @@
+\chapter{Design and Architecture}\label{ch:design}
+
+This chapter presents the Software Design Description (SDD) of EdhiConnect AI. Following Pressman's design modeling organization \cite{pressman2020}, it builds upon the scenario-based requirements of \chapref{ch:req} by detailing the conceptual system architecture, the client--cloud layered architectural style, class-based and document-based data representations, functional process flows, and object-oriented behavioral design models.
+
+\begin{guide}
+Present the design models in Pressman's order: the scenario-based models and
+the analysis-level system sequence diagram are already in \chapref{ch:req};
+here give the \textbf{class-based} models (\secref{sec:datarep}), then the
+\textbf{functional} models (\secref{sec:process}), then the \textbf{behavioural}
+models (\secref{sec:designmodels}).
+\end{guide}
+
+\section{System Architecture}\label{sec:arch}
+
+\begin{guide}
+Present the \textbf{conceptual (external) architecture} of the system: a
+big-picture diagram that shows the main components, where each module runs,
+the technologies used and how data and control flow between components.
+\end{guide}
+
+EdhiConnect AI employs a distributed \textbf{client--cloud architecture} in which independent Flutter clients for Citizens, Drivers, and Admin HQ communicate over HTTPS with managed Firebase Authentication and Cloud Firestore services \cite{firebaseDocs,firestore}, as illustrated in \figref{fig:arch}. The presentation tier runs on Android devices and modern web browsers; the service layer executes client-side orchestration (\texttt{AuthService}, \texttt{FirestoreService}, \texttt{AITriageService}, \texttt{WelfareKnowledgeService}, \texttt{RouteService}, \texttt{LocationService}, and \texttt{PhotoCodec}) alongside declarative Firestore security rules; and the data and integration tier persists operational state in Cloud Firestore while fetching open map tiles, road geometry, and street addresses from OpenStreetMap, OSRM, and Nominatim \cite{osmAbout,osrmDocs,nominatimDocs}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{architecture-diagram}
+  \caption{Architecture Diagram of EdhiConnect AI}
+  \label{fig:arch}
+\end{figure}
+
+The components of the system architecture, their responsibilities, underlying technologies, and security mechanisms are summarized in \tabref{tab:archtech}.
+
+\begin{table}[H]
+  \centering
+  \caption{Technologies, components and security mechanisms used in the system architecture}
+  \label{tab:archtech}
+  \begin{tabular}{|L{2.8cm}|L{3.8cm}|L{3.4cm}|L{4.0cm}|}
+    \hline
+    \textbf{Component} & \textbf{Description} & \textbf{Technology used} & \textbf{Security mechanism} \\ \hline
+    Citizen \& Driver App & Role-routed mobile and web portal & Flutter 3.44, Dart 3.12, Provider & TLS, Firebase Auth token, input validation \\ \hline
+    Admin HQ Console & Dispatch, fleet, welfare, and user console & Flutter Web (Firebase Hosting) & Provisioned \texttt{admin} profile, role checks \\ \hline
+    Identity \& Alias Layer & Dual CNIC/phone login resolution & Firebase Auth, \texttt{login\_aliases} & Salted Auth passwords, opaque aliases, no listing \\ \hline
+    Cloud Database & Shared operational state and snapshots & Cloud Firestore & Declarative rules, \texttt{getAfter()} invariants \\ \hline
+    Geographic Services & Tiles, road routing, reverse geocoding & OpenStreetMap, OSRM, Nominatim & HTTPS requests, coordinate bounds checks \\ \hline
+    Arrival Worker (Optional) & Closed-client arrival commitment & Node.js 22 Cloud Functions & Server verification of route deadline and assignment \\ \hline
+  \end{tabular}
+\end{table}
+
+\section{Architecture Style/Pattern}\label{sec:archstyle}
+
+\begin{guide}
+After the conceptual architecture, describe the \textbf{internal} architecture
+style used to divide the software into logical parts.
+\end{guide}
+
+Internally, the Flutter codebase follows a \textbf{Layered Architecture} paired with \textbf{Provider-based Reactive State Management}:
+\begin{itemize}
+  \item \textbf{Presentation Layer (\texttt{lib/features/}, \texttt{lib/core/widgets/}):} Contains role-specific screens for \texttt{auth}, \texttt{user}, \texttt{employee}, \texttt{admin}, and \texttt{notifications}, together with reusable widgets such as map pickers, photo pickers, and emergency detail trackers.
+  \item \textbf{Routing & State Layer (\texttt{lib/routing/}, \texttt{Provider}):} \texttt{AppRouter} directs authenticated users to their assigned portal based on their private profile role, while \texttt{bindSession} rebinds Firestore streams whenever the signed-in user changes.
+  \item \textbf{Service / Business Logic Layer (\texttt{lib/services/}):} Encapsulates authentication (\texttt{AuthService}), transactional Firestore coordination (\texttt{FirestoreService}), deterministic triage (\texttt{AITriageService}), trilingual welfare retrieval (\texttt{WelfareKnowledgeService}), OSRM routing (\texttt{RouteService}), device GPS (\texttt{LocationService}), and PNG compression (\texttt{PhotoCodec}).
+  \item \textbf{Domain Model Layer (\texttt{lib/models/}):} Defines strongly typed data classes and serialization methods ensuring consistent Firestore mapping across all portals.
+  \item \textbf{Data Authority & Rules Layer (\texttt{firestore.rules}, \texttt{storage.rules}):} Acts as the centralized trust boundary validating identity, active status, ownership, and multi-document transactional consistency.
+\end{itemize}
+
+This layered style separates UI rendering from persistence and rule enforcement, allows deterministic unit testing of triage and policy logic without live cloud state, and enables any layer (such as substituting a live telemetry feed or ML classifier) to evolve independently.
+
+%% TODO (Optional Overleaf Diagrams): Upload layered-architecture.png and package-diagram.png to figures/ and uncomment below.
+%% \begin{figure}[H]
+%%   \centering
+%%   \includegraphics[width=0.90\textwidth]{layered-architecture}
+%%   \caption{Layered client--cloud architecture of EdhiConnect AI}
+%%   \label{fig:layered-arch}
+%% \end{figure}
+%%
+%% \begin{figure}[H]
+%%   \centering
+%%   \includegraphics[width=0.90\textwidth]{package-diagram}
+%%   \caption{Package diagram of EdhiConnect AI source modules}
+%%   \label{fig:package-diagram}
+%% \end{figure}
+
+\section{Data Representation [Diagram + Description]}\label{sec:datarep}
+
+\begin{guide}
+Explain how the information domain of your system is turned into data
+structures: present the class diagram and the data model of the database,
+and for NoSQL databases give one sample document in JSON.
+\end{guide}
+
+EdhiConnect AI persists shared operational records in **Cloud Firestore** (a document-oriented NoSQL database) \cite{firestore}, while password credentials remain isolated in Firebase Authentication. Data is partitioned across specialized collections rather than embedding unbounded arrays inside user profiles:
+\begin{itemize}
+  \item \textbf{Identity Collections:} \texttt{users/\{uid\}} (private role and profile), \texttt{login\_aliases/\{identifier\}} (opaque auth email lookup for \texttt{cnic\_} and \texttt{phone\_}), \texttt{phone\_claims/\{phone\}} (unique phone lock), and \texttt{driver\_links/\{uid\}} (unique driver-to-unit claim).
+  \item \textbf{Emergency & Fleet Collections:} \texttt{emergency\_requests/\{requestId\}}, \texttt{emergency\_usage/\{uid\}} (24-hour cancellation counter and ban state), \texttt{dispatch\_offers/\{offerId\}} (60-second driver acknowledgement offers), \texttt{employees/\{employeeId\}} (ambulance units and linked driver info), \texttt{route\_demos/\{employeeId\}} (shared road-route playback state), and \texttt{edhi\_centers/\{centerId\}}.
+  \item \textbf{Welfare & Attachment Collections:} \texttt{donations/\{donationId\}}, \texttt{payment\_refs/\{method\_tid\}} (unique monetary Transaction ID locks), \texttt{blood\_donors/\{donorId\}}, \texttt{blood\_needs/\{id\}}, \texttt{missing\_persons/\{reportId\}}, and \texttt{photo\_attachments/\{photoId\}} (bounded $\leq 256$ KiB PNG bytes referenced via \texttt{firestore-photo:<photoId>}).
+  \item \textbf{Supporting Collections:} \texttt{notifications}, \texttt{audit\_events}, \texttt{feedback}, \texttt{tasks}, \texttt{chat\_threads}, and \texttt{chat\_messages}.
+\end{itemize}
+
+\figref{fig:datarep} depicts the Data Representation Diagram (DRD) of EdhiConnect AI, illustrating the core domain entities, fields, and cross-entity relationships. Because Firestore documents store embedded sub-objects alongside foreign document IDs, data that belongs exclusively to a single record (such as the patient's \texttt{location} map inside an emergency request) is embedded directly, whereas shared entities (such as \texttt{userId} and \texttt{assignedEmployeeId}) are stored as document references.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{data-representation-diagram}
+  \caption{Data Representation Diagram of EdhiConnect AI}
+  \label{fig:datarep}
+\end{figure}
+
+Listing~\ref{lst:firestore-sample} shows a representative JSON document from the \texttt{emergency\_requests} collection illustrating embedded location attributes alongside reference identifiers and triage metadata.
+
+\begin{lstlisting}[language=json,caption={Sample JSON document in the emergency\_requests collection},label={lst:firestore-sample}]
+{
+  "requestId": "REQ-2026-0104",
+  "userId": "uid_citizen_9a81f2",
+  "userName": "Muhammad Usman",
+  "userPhone": "+923335559999",
+  "emergencyType": "Road Accident",
+  "description": "Motorcycle collision near Supply Chowk, heavy bleeding.",
+  "location": {
+    "latitude": 34.1986,
+    "longitude": 73.2312,
+    "address": "Supply Chowk, Abbottabad"
+  },
+  "priority": "Critical P1",
+  "status": "InProgress",
+  "assignedEmployeeId": "unit_atd_02",
+  "assignedEmployeeName": "Ambulance Unit ATD-02",
+  "isDuplicate": false,
+  "duplicateOfRequestId": null,
+  "fraudRiskScore": 0.0,
+  "fraudRiskLevel": "Low",
+  "fraudReason": [],
+  "isVerified": true,
+  "createdAt": "2026-10-12T09:14:22Z",
+  "updatedAt": "2026-10-12T09:15:05Z"
+}
+\end{lstlisting}
+
+\section{Process Flow/Representation}\label{sec:process}
+
+\begin{guide}
+Present the process models of the system with descriptions (activity diagrams
+for core workflows under the object-oriented approach).
+\end{guide}
+
+The primary runtime operational workflow of EdhiConnect AI proceeds as follows:
+\begin{enumerate}
+  \item A user opens the application, registers or signs in via CNIC or phone, and is routed by role to the Citizen, Driver, or Admin HQ portal.
+  \item In the Citizen portal, the user manages their profile or selects a core service: Emergency Request, Donations, Blood Bank, Missing Persons, or AI Chatbot / Quick Help.
+  \item For emergency requests, the system captures GPS or map-pin coordinates, computes priority, duplicate, and fraud-risk metadata, and submits a \texttt{Pending} ticket.
+  \item Eligible linked drivers receive 60-second offers or HQ dispatches an available ambulance atomically, initiating shared OSRM route playback across all portals until arrival and completion release the unit.
+  \item Citizens can monitor request/donation status, respond to urgent blood needs, submit service feedback, and securely log out.
+\end{enumerate}
+
+\figref{fig:activity} presents the Activity Diagram summarizing the Citizen user's core service flows from application launch through logout.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth,height=12.5cm,keepaspectratio]{activity-diagram}
+  \caption{Process Flow Activity Diagram of EdhiConnect AI}
+  \label{fig:activity}
+\end{figure}
+
+\section{Design Models [along with descriptions]}\label{sec:designmodels}
+
+\begin{guide}
+Present the remaining design models of the system (class diagram, sequence
+diagrams, state machine diagrams) with explanations so the reader can understand
+every model without help.
+\end{guide}
+
+\subsection{Class Diagram}
+
+\figref{fig:class} presents the Class Diagram of EdhiConnect AI, capturing the object-oriented domain model implemented in \texttt{lib/models/}. \texttt{AppUser} serves as the central identity class linked to submitted \texttt{EmergencyRequest} objects (each composed with a \texttt{RequestLocation}), \texttt{Donation} records, \texttt{BloodDonor} and \texttt{UrgentBloodNeed} records, \texttt{MissingPersonReport} entries, \texttt{NotificationItem} alerts, and \texttt{ChatThread}/\texttt{ChatMessage} interactions. Operational vehicles are represented by \texttt{Employee} units associated with \texttt{EdhiCenter} hubs and assigned to active missions.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{class-diagram}
+  \caption{Class Diagram of EdhiConnect AI}
+  \label{fig:class}
+\end{figure}
+
+\subsection{Sequence Diagrams}
+
+To model runtime collaboration across components, \figref{fig:seq-user} and \figref{fig:seq-employee} depict the design-level Sequence Diagrams for Citizen User and Field Employee workflows respectively \cite{omgUml2017}.
+
+In \figref{fig:seq-user}, the Citizen interacts with the Mobile/Web App, which routes requests through the service gateway to User Management (authentication and profile verification), Emergency Request Management (creating \texttt{Pending} requests), Donation \& Donor Management (persisting donations), and the Chatbot Service (retrieving guided responses) backed by Cloud Firestore.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{sequence-diagram-user}
+  \caption{Sequence Diagram for the User}
+  \label{fig:seq-user}
+\end{figure}
+
+In \figref{fig:seq-employee}, the Employee (Driver) authenticates via the Employee App, retrieves assigned emergency requests or dispatch offers from Driver \& Task Management, accepts an assignment, updates mission progression statuses (\texttt{InProgress}, \texttt{Arrived}), and completes the task to release the vehicle in the database.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{sequence-diagram-employee}
+  \caption{Sequence Diagram for the Employee}
+  \label{fig:seq-employee}
+\end{figure}

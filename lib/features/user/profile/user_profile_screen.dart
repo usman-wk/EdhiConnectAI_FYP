@@ -150,7 +150,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Profile Header
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(

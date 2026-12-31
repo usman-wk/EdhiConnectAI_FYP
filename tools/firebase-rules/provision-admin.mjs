@@ -1,4 +1,3 @@
-// Run locally after Firebase CLI sign-in. Never ship privileged credentials in the app.
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -44,7 +43,6 @@ async function main() {
     return data;
   }
   const databaseUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)`;
-  // Check project access and database existence before creating any user.
   await api(databaseUrl);
   const configUrl = `https://identitytoolkit.googleapis.com/admin/v2/projects/${projectId}/config`;
   const config = await api(configUrl);
@@ -112,7 +110,6 @@ async function main() {
     if (!response.ok || session.localId !== user.uid) {
       throw new Error(`Admin password login verification failed: ${session.error?.message || response.status}`);
     }
-    // Verify the app can read its role through the deployed client rules.
     const clientResponse = await fetch(profileUrl, {
       headers: {Authorization: `Bearer ${session.idToken}`}, signal: AbortSignal.timeout(30000),
     });

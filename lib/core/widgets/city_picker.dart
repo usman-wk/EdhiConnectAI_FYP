@@ -5,16 +5,13 @@ import '../../services/location_service.dart';
 import '../constants/pakistan_cities.dart';
 import '../theme/app_colors.dart';
 
-/// Result of a GPS city lookup.
 class DetectedCity {
   final String city;
 
-  /// 'gps' when GPS matched a listed city, otherwise 'default'.
   final String source;
   const DetectedCity(this.city, this.source);
 }
 
-/// Works out the user's city from GPS; falls back to [PakistanCities.defaultCity].
 Future<DetectedCity> detectCityFromGps() async {
   try {
     final point = await LocationService.getCurrentLocation(
@@ -29,12 +26,10 @@ Future<DetectedCity> detectCityFromGps() async {
     final named = PakistanCities.normalize(address);
     if (named.isNotEmpty) return DetectedCity(named, 'gps');
   } catch (_) {
-    // GPS off or denied: use the default city.
   }
   return const DetectedCity(PakistanCities.defaultCity, 'default');
 }
 
-/// Bottom sheet listing Pakistani cities. Returns the chosen name, or null.
 Future<String?> showCityPicker(
   BuildContext context, {
   required String current,
@@ -205,7 +200,6 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
   }
 }
 
-/// Compact "📍 Lahore ▾" chip that opens [showCityPicker].
 class CityFilterChip extends StatelessWidget {
   final String city;
   final ValueChanged<String> onChanged;
@@ -267,14 +261,11 @@ class CityFilterChip extends StatelessWidget {
   }
 }
 
-/// Horizontal "Lahore 12 · Karachi 8" counters; tapping one selects it.
 class CityCountStrip extends StatelessWidget {
   final List<MapEntry<String, int>> counts;
   final String selected;
   final ValueChanged<String> onSelected;
 
-  /// Show an "All cities" chip. Leave it off when a [CityFilterChip] on the
-  /// same screen already offers "All cities", so it appears only once.
   final bool showAll;
   const CityCountStrip({
     super.key,
@@ -286,7 +277,6 @@ class CityCountStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Records without a city are counted under "All cities" only.
     final named = counts.where((e) => e.key != PakistanCities.notSet).toList();
     if (named.isEmpty) return const SizedBox.shrink();
     final total = counts.fold<int>(0, (sum, e) => sum + e.value);

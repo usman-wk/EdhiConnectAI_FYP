@@ -5,7 +5,7 @@ class NotificationItem {
   final String userId;
   final String title;
   final String message;
-  final String type; // 'emergency', 'donation', 'blood', 'system'
+  final String type;
   final bool isRead;
   final DateTime? createdAt;
 

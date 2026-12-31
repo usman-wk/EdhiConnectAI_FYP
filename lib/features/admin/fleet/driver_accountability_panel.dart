@@ -16,7 +16,6 @@ String _ago(DateTime? time, DateTime now) {
   return '${d.inDays} days ago';
 }
 
-/// HQ table: who answers emergencies quickly, who declines, who misses.
 class DriverAccountabilityPanel extends StatefulWidget {
   const DriverAccountabilityPanel({super.key});
 
@@ -26,7 +25,7 @@ class DriverAccountabilityPanel extends StatefulWidget {
 }
 
 class _DriverAccountabilityPanelState extends State<DriverAccountabilityPanel> {
-  int _sortColumn = 5; // Missed
+  int _sortColumn = 5;
   bool _ascending = false;
   bool _linkedOnly = true;
 

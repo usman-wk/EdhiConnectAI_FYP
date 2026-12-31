@@ -67,7 +67,6 @@ class _EmergencyDetailViewState extends State<EmergencyDetailView> {
   @override
   void dispose() {
     _clock?.cancel();
-    // GPS belongs to the on-duty session, not this route's lifetime.
     super.dispose();
   }
 

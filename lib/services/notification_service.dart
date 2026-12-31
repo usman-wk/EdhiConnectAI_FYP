@@ -15,7 +15,6 @@ class NotificationService extends ChangeNotifier {
   String? get registeredDeviceToken => _registeredDeviceToken;
 
   NotificationService() {
-    // Seed initial notification
     _notifications.add(
       NotificationItem(
         notificationId: 'notif_init',
@@ -98,9 +97,6 @@ class NotificationService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Registers the token obtained from FCM/APNs. The token can then be stored
-  /// through FirestoreService.registerPushToken and targeted by a trusted
-  /// Cloud Function without placing server credentials in the mobile app.
   void registerDeviceToken(String token) {
     final normalized = token.trim();
     if (normalized.isEmpty || normalized == _registeredDeviceToken) return;
@@ -108,8 +104,6 @@ class NotificationService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Converts a foreground push payload into the same inbox model used by
-  /// local dispatch alerts, keeping notification UI consistent.
   void receiveRemoteNotification(Map<String, dynamic> payload) {
     final title = payload['title']?.toString().trim();
     final message =

@@ -37,7 +37,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   int _selectedTabIndex = 0;
   String _fleetSearchQuery = '';
   String _fleetStatusFilter = 'All';
-  int _fleetSubTab = 0; // 0: Fleet & Drivers, 1: Edhi Center Depots
+  int _fleetSubTab = 0;
 
   int get _adminNavigationIndex {
     if (_selectedTabIndex == 0) return 0;
@@ -863,7 +863,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     ),
                   ),
                 ],
-                // KPI Metrics Overview
                 LayoutBuilder(
                   builder: (context, constraints) {
                     if (constraints.maxWidth > 860) {
@@ -1871,7 +1870,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Fleet Telemetry KPI Row
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 860;
@@ -1947,7 +1945,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
             const SizedBox(height: 20),
 
-            // Segmented Switcher & Top Action Button
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -2029,7 +2026,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 searchQuery: _fleetSearchQuery,
               ),
               const SizedBox(height: 16),
-              // Filters & Search Bar for Drivers
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,

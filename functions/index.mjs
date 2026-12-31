@@ -15,8 +15,6 @@ initializeApp();
 const auth = getAuth();
 const db = getFirestore();
 
-// Optional Blaze backend: arrival also commits when every client is closed.
-// Old scheduled tasks become harmless after pause, retiming, cancellation or reassignment.
 export const scheduleAmbulanceArrival = onDocumentWritten({
   document: 'route_demos/{employeeId}', region: 'us-central1', maxInstances: 5,
 }, async (event) => {
@@ -85,7 +83,6 @@ async function findAccount(phone) {
   if (claim.exists && typeof claim.data().userId === 'string') {
     profile = await db.collection('users').doc(claim.data().userId).get();
   } else {
-    // Older staff profiles may predate phone reservations.
     const digits = phone.slice(1);
     const matches = await db.collection('users').where('phone', 'in', [phone, digits, `0${digits.slice(2)}`]).limit(2).get();
     if (matches.size !== 1) return null;
@@ -133,7 +130,6 @@ export const loginWithPhone = onRequest({region: 'us-central1', cors: true, time
   try {
     res.status(200).json(await login(req.body, req.ip));
   } catch (error) {
-    // Never log request bodies, passwords, CNIC aliases, or session tokens.
     const known = error instanceof PhoneLoginError;
     res.status(known ? error.status : 503).json({error: known ? error.message : 'Phone sign-in is temporarily unavailable.'});
   }

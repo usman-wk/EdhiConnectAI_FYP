@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 
-/// Progress is derived only from saved dispatch status, never map proximity.
 class DispatchProgress extends StatelessWidget {
   final String status;
   const DispatchProgress({super.key, required this.status});

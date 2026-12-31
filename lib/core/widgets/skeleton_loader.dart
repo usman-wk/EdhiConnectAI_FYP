@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Sweeping shimmer light animation over placeholder skeletons
 class ShimmerLoading extends StatefulWidget {
   final Widget child;
   final bool isLoading;
@@ -72,7 +71,6 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
   }
 }
 
-/// Basic rounded rectangle skeleton block
 class SkeletonBox extends StatelessWidget {
   final double? width;
   final double? height;
@@ -100,7 +98,6 @@ class SkeletonBox extends StatelessWidget {
   }
 }
 
-/// Circular skeleton block for avatars and action buttons
 class SkeletonCircle extends StatelessWidget {
   final double radius;
   final Color? color;
@@ -120,7 +117,6 @@ class SkeletonCircle extends StatelessWidget {
   }
 }
 
-/// Multi-line text placeholder skeleton
 class SkeletonText extends StatelessWidget {
   final int lines;
   final double height;
@@ -154,7 +150,6 @@ class SkeletonText extends StatelessWidget {
   }
 }
 
-/// Composed Skeleton Card for Emergency Incidents
 class SkeletonEmergencyCard extends StatelessWidget {
   const SkeletonEmergencyCard({super.key});
 
@@ -212,7 +207,6 @@ class SkeletonEmergencyCard extends StatelessWidget {
   }
 }
 
-/// Composed Skeleton Card for KPI Metric Tiles in Admin Dashboard
 class SkeletonMetricTile extends StatelessWidget {
   const SkeletonMetricTile({super.key});
 
@@ -251,7 +245,6 @@ class SkeletonMetricTile extends StatelessWidget {
   }
 }
 
-/// Composed Skeleton Card for Ambulance Fleet and Drivers
 class SkeletonAmbulanceCard extends StatelessWidget {
   const SkeletonAmbulanceCard({super.key});
 
@@ -294,7 +287,6 @@ class SkeletonAmbulanceCard extends StatelessWidget {
   }
 }
 
-/// Composed Skeleton Card for Blood Needs & Donors
 class SkeletonBloodCard extends StatelessWidget {
   const SkeletonBloodCard({super.key});
 
@@ -333,7 +325,6 @@ class SkeletonBloodCard extends StatelessWidget {
   }
 }
 
-/// Composed Skeleton Card for User Profiles & Admin User Directory
 class SkeletonUserCard extends StatelessWidget {
   const SkeletonUserCard({super.key});
 
@@ -378,7 +369,6 @@ class SkeletonUserCard extends StatelessWidget {
   }
 }
 
-/// List wrapper that renders multiple skeleton cards
 class SkeletonListView extends StatelessWidget {
   final int count;
   final Widget Function(BuildContext, int)? itemBuilder;

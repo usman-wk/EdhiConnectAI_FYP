@@ -1,13 +1,6 @@
 part of 'firestore_service.dart';
 
-/// Driver acknowledgement: offer → accept / decline / 60-second timeout.
-///
-/// Any open app moves the job on ("option A"): HQ handles every request, a
-/// citizen's app handles its own request, and a driver's app can time out its
-/// own missed offer. Firestore rules check the server clock, so nobody can
-/// skip a driver early or accept late.
 extension DispatchOfferEngine on FirestoreService {
-  // ---------------------------------------------------------------- reads
 
   List<DispatchOffer> get dispatchOffers {
     final list = (isLiveFirebase ? _liveOffers.values : _mockOffers).toList()
@@ -24,7 +17,6 @@ extension DispatchOfferEngine on FirestoreService {
     yield* _offersController.stream;
   }
 
-  /// The live offer ringing on this driver's phone, if any.
   DispatchOffer? pendingOfferForDriver(String driverUserId) {
     final now = _now();
     return dispatchOffers
@@ -32,7 +24,6 @@ extension DispatchOfferEngine on FirestoreService {
         .firstOrNull;
   }
 
-  /// The offer currently waiting on a driver for this request, if any.
   DispatchOffer? currentOfferForRequest(EmergencyRequest request) {
     if (!request.hasOffer) return null;
     return dispatchOffers
@@ -49,9 +40,6 @@ extension DispatchOfferEngine on FirestoreService {
     _notifyOfferListeners();
   }
 
-  // ------------------------------------------------------------ candidates
-
-  /// Available units nearest-first that this request has not already skipped.
   List<Employee> offerCandidates(
     EmergencyRequest request, {
     bool linkedOnly = false,
@@ -97,9 +85,6 @@ extension DispatchOfferEngine on FirestoreService {
     return _now().isBefore(request.offerAt!.add(DispatchOffer.window));
   }
 
-  // ---------------------------------------------------------------- offer
-
-  /// Offers [request] to [unit]. Units with no driver account accept at once.
   Future<NearestAmbulanceResult> dispatchToUnit(
     String requestId,
     Employee unit,
@@ -236,7 +221,6 @@ extension DispatchOfferEngine on FirestoreService {
           'offeredAt': FieldValue.serverTimestamp(),
         });
       });
-      // Shown at once; the listener replaces it with the server timestamp.
       _liveOffers[offerRef.id] = DispatchOffer.fromMap({
         ...draft.toCreateMap(),
         'offeredAt': _now(),
@@ -291,9 +275,6 @@ extension DispatchOfferEngine on FirestoreService {
     );
   }
 
-  // --------------------------------------------------------------- accept
-
-  /// The offered driver takes the job: the trip starts immediately.
   Future<void> acceptDispatchOffer(String offerId) async {
     final offer = dispatchOffers.where((o) => o.offerId == offerId).firstOrNull;
     if (offer == null) {
@@ -460,9 +441,6 @@ extension DispatchOfferEngine on FirestoreService {
     );
   }
 
-  // ------------------------------------------------- decline / missed
-
-  /// The driver says no: the job moves on at once, recorded as "Declined".
   Future<void> declineDispatchOffer(String offerId) async {
     final offer = dispatchOffers.where((o) => o.offerId == offerId).firstOrNull;
     if (offer == null || !offer.isPending) {
@@ -471,8 +449,6 @@ extension DispatchOfferEngine on FirestoreService {
     await _releaseOffer(offer, DispatchOffer.declined);
   }
 
-  /// Closes an offer and passes the request on (declined/missed), or marks it
-  /// cancelled when the request itself is no longer waiting.
   Future<void> _releaseOffer(DispatchOffer offer, String outcome) async {
     var wentOffline = false;
     final isDriver = _sessionRole == AppRoles.employee;
@@ -541,7 +517,6 @@ extension DispatchOfferEngine on FirestoreService {
         };
         final unit = unitDoc.exists ? Employee.fromFirestore(unitDoc) : null;
         if (unit != null && finalOutcome == DispatchOffer.missed) {
-          // Count the miss; the second in a row takes the unit off duty.
           final streak = unit.missedStreak + 1;
           unitUpdate['missedStreak'] = streak;
           unitUpdate['lastMissedOfferId'] = offer.offerId;
@@ -554,7 +529,7 @@ extension DispatchOfferEngine on FirestoreService {
         } else if (unit != null &&
             finalOutcome == DispatchOffer.declined &&
             ownOrHq) {
-          unitUpdate['missedStreak'] = 0; // Answering shows they are active.
+          unitUpdate['missedStreak'] = 0;
         }
         if (unit != null && unitUpdate.isNotEmpty) {
           tx.update(unitRef, unitUpdate);
@@ -663,7 +638,6 @@ extension DispatchOfferEngine on FirestoreService {
     );
   }
 
-  /// When a request is cancelled or completed, close its waiting offer.
   Future<void> _closeOffersFor(String requestId) async {
     for (final offer in dispatchOffers.where(
       (o) => o.requestId == requestId && o.isPending,
@@ -676,8 +650,6 @@ extension DispatchOfferEngine on FirestoreService {
     }
   }
 
-  /// Every round of offers was refused: start again from the nearest unit and
-  /// raise the HQ alert.
   Future<void> _restartOfferRound(EmergencyRequest request) async {
     if (isLiveFirebase) {
       await _firestore!
@@ -702,16 +674,12 @@ extension DispatchOfferEngine on FirestoreService {
     }
   }
 
-  // ------------------------------------------------------------ the loop
-
-  /// Runs every second from whichever portal is open.
   Future<void> advanceDispatchOffers() async {
     if (_disposed || _offerLoopBusy) return;
     _offerLoopBusy = true;
     try {
       final now = _now();
       final role = _sessionRole;
-      // 1) Time out expired offers (2 s grace for clock skew).
       for (final offer in dispatchOffers.where(
         (o) => o.isExpired(now, grace: const Duration(seconds: 2)),
       )) {
@@ -730,7 +698,6 @@ extension DispatchOfferEngine on FirestoreService {
           debugPrint('Offer timeout retry: $error');
         }
       }
-      // 2) A citizen's app keeps its own request moving when HQ is offline.
       if (isLiveFirebase && role == AppRoles.user && automaticSimulation) {
         for (final request in _ownOpenRequests.values.toList()) {
           if (!const [
@@ -758,7 +725,6 @@ extension DispatchOfferEngine on FirestoreService {
     }
   }
 
-  /// HQ clears a driver's penalty count (history is kept for audit).
   Future<void> resetDriverPenalties(String employeeId) async {
     if (isLiveFirebase) {
       if (_sessionRole != AppRoles.admin) {

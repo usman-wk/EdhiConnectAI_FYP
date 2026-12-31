@@ -83,7 +83,7 @@ class _MakeDonationTab extends StatefulWidget {
 }
 
 class _MakeDonationTabState extends State<_MakeDonationTab> {
-  String _donationType = 'monetary'; // 'monetary', 'ration', 'clothing'
+  String _donationType = 'monetary';
   final _amountController = TextEditingController(text: '5000');
   final _notesController = TextEditingController();
   final _pickupAddressController = TextEditingController();
@@ -358,7 +358,6 @@ class _MakeDonationTabState extends State<_MakeDonationTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Banner
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -410,7 +409,6 @@ class _MakeDonationTabState extends State<_MakeDonationTab> {
             ),
             const SizedBox(height: 20),
 
-            // Donation Category Switcher
             const Text(
               'Donation Type',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
@@ -428,7 +426,6 @@ class _MakeDonationTabState extends State<_MakeDonationTab> {
 
             const SizedBox(height: 20),
 
-            // Campaign Selector
             const Text(
               'Relief campaign (optional)',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),

@@ -5,8 +5,8 @@ class Employee {
   final String userId;
   final String name;
   final String phone;
-  final String role; // 'driver', 'staff'
-  final String status; // 'available', 'busy', 'offline'
+  final String role;
+  final String status;
   final String activeRequestId;
   final String vehicleNumber;
   final String? assignedCenterId;
@@ -21,25 +21,19 @@ class Employee {
   final bool isDemo;
   final bool isSimulated;
 
-  /// Request this unit has been offered and must accept or decline.
   final String pendingOfferRequestId;
   final DateTime? pendingOfferAt;
 
-  /// HQ cleared this driver's penalties at this time; older offers don't count.
   final DateTime? penaltyResetAt;
 
-  /// Offers missed in a row; accepting or declining resets it to 0.
   final int missedStreak;
 
-  /// Set when the app took this unit off duty after repeated missed offers.
   final DateTime? autoOfflineAt;
 
   bool get isAutoOffline => status == 'offline' && autoOfflineAt != null;
 
-  /// A unit with a linked driver account must acknowledge automatic offers.
   bool get needsAcknowledgement => userId.isNotEmpty;
 
-  /// True while an offer for another patient is waiting on this driver.
   bool hasLiveOffer(DateTime now) =>
       pendingOfferRequestId.isNotEmpty &&
       pendingOfferAt != null &&

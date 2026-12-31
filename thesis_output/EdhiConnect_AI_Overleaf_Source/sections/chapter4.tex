@@ -1,0 +1,376 @@
+\chapter{Implementation}\label{ch:impl}
+
+This chapter documents the practical implementation of EdhiConnect AI across its Flutter client portals, service modules, Firebase backend, and external geospatial integrations. In accordance with departmental guidelines, source code listings are omitted; instead, core business logic, triage heuristics, routing synchronization, and media compression are expressed as structured pseudocode and referenced by module and class names.
+
+\begin{guide}
+Document the implementation methodology, 1--3 core algorithms in pseudocode,
+evaluation results, security techniques, external APIs/SDKs, user interface
+screens, and deployment setup.
+\end{guide}
+
+\section{Project Methodology}\label{sec:methodology}
+
+\begin{guide}
+Describe each stage of your implementation pipeline: \emph{what} was done,
+\emph{how} it was done and \emph{why} it was needed.
+\end{guide}
+
+The implementation of EdhiConnect AI was structured as a six-stage end-to-end engineering pipeline spanning identity setup, incident intake, intelligent triage, transactional coordination, welfare attachment processing, and cross-platform deployment:
+
+\begin{enumerate}
+  \item \textbf{Identity & Dual-Identifier Provisioning:} Implemented in \texttt{AuthService} (\texttt{lib/services/auth\_service.dart}). Public registration normalizes Pakistani CNICs and mobile numbers, creates a Firebase Auth user with an opaque internal email, and atomically writes \texttt{users/\{uid\}}, \texttt{phone\_claims}, and dual \texttt{login\_aliases} documents. If any Firestore write fails, the Auth user is rolled back cleanly so no orphaned account persists.
+  \item \textbf{Location Acquisition & Emergency Intake:} Implemented in \texttt{LocationService}, \texttt{MapLocationPicker}, and \texttt{LocationPickerSheet}. The app acquires device GPS coordinates via \texttt{geolocator}, resolves human-readable addresses via Nominatim, and requires explicit user confirmation of the patient pin before constructing an \texttt{EmergencyRequest}.
+  \item \textbf{Deterministic Triage & Duplicate Detection:} Implemented in \texttt{AITriageService} (\texttt{lib/services/ai\_triage\_service.dart}). Every incoming request passes through rule-based priority classification (\texttt{Critical P1}--\texttt{Standard P3}), Haversine spatial-temporal duplicate scanning, and explainable fraud-risk scoring before entering the HQ queue.
+  \item \textbf{Transactional Dispatch, Driver Offers & Route Playback:} Implemented in \texttt{FirestoreService}, \texttt{RouteService}, and \texttt{RoutePlayback}. Nearest eligible linked drivers receive 60-second \texttt{dispatch\_offers} or HQ dispatches units transactionally. \texttt{RouteService} queries OSRM for road-following geometry (densified to ~22 m segments) and stores shared timing metadata in \texttt{route\_demos}, enabling synchronized vehicle rendering and 5-second post-arrival reconciliation across portals.
+  \item \textbf{Welfare Workflows, QR Payment Locks & Bounded Media:} Implemented across \texttt{DonationsScreen}, \texttt{PayByQrCard}, \texttt{BloodBankScreen}, \texttt{MissingPersonsScreen}, \texttt{PhotoCodec}, and \texttt{WelfareKnowledgeService}. Monetary donations normalize Transaction IDs and lock them atomically in \texttt{payment\_refs}; images are stripped of metadata and re-encoded to PNG $\leq 256$ KiB; and the local chatbot matches English, Roman Urdu, and Urdu queries against app workflows and live records.
+  \item \textbf{Cross-Platform Build & Declarative Rules Deployment:} The single Flutter codebase compiles to both an Android release APK (\texttt{com.eeedhi}) and a release Web bundle hosted on Firebase Hosting, protected by 498 lines of Firestore security rules (\texttt{firestore.rules}).
+\end{enumerate}
+
+\section{Algorithms}\label{sec:algorithms}
+
+\begin{guide}
+Document 1--3 algorithms that represent the core logic of your system using
+pseudocode, not real program code.
+\end{guide}
+
+\subsection{Emergency Priority Classification and Duplicate Detection}
+
+Before an emergency request is dispatched, \texttt{AITriageService.classifyPriority} inspects the emergency type and description for clinical life-threat triggers (\texttt{Critical P1}) and urgent trauma/medical triggers (\texttt{Urgent P2}), defaulting to \texttt{Standard P3}. Concurrently, \texttt{AITriageService.detectDuplicate} compares the incoming patient coordinate against active unclosed incidents using the Haversine great-circle distance formula; any active incident within 150 meters ($0.15\text{ km}$) and 20 minutes is flagged as a probable duplicate while retaining the submission for operator review, as shown in \algoref{alg:triage}.
+
+\begin{algorithm}[H]
+  \caption{Emergency priority classification and Haversine duplicate detection}
+  \label{alg:triage}
+  \begin{algorithmic}[1]
+    \Require emergency type $T$, description $D$, patient location $L$, active requests $R$
+    \Ensure priority label $P \in \{\text{P1}, \text{P2}, \text{P3}\}$, optional duplicate reference $dup$
+    \State $text \gets \textsc{Lowercase}(T + \text{`` ''} + D)$
+    \If{$text$ contains any critical trigger (e.g., ``unconscious'', ``not breathing'', ``cardiac'', ``heavy bleeding'')}
+      \State $P \gets \text{``Critical P1''}$
+    \ElsIf{$text$ contains any urgent trigger (e.g., ``fracture'', ``burn'', ``chest pain'', ``accident'')}
+      \State $P \gets \text{``Urgent P2''}$
+    \Else
+      \State $P \gets \text{``Standard P3''}$
+    \EndIf
+    \State $dup \gets \text{null}$
+    \For{each request $r \in R$ where $r.\text{status} \notin \{\text{Completed}, \text{Cancelled}\}$}
+      \If{$|\text{now} - r.\text{createdAt}| \leq 20\text{ min}$}
+        \State $d \gets \textsc{HaversineKm}(L.\text{lat}, L.\text{lng}, r.\text{lat}, r.\text{lng})$
+        \If{$d \leq 0.15$}
+          \State $dup \gets r$; \textbf{break}
+        \EndIf
+      \EndIf
+    \EndFor
+    \State \Return $(P, dup)$
+  \end{algorithmic}
+\end{algorithm}
+
+\subsection{Explainable Fraud and Prank Risk Assessment}
+
+To protect ambulance fleets from false alarms without silently discarding genuine distress calls, \texttt{AITriageService.assessFraudRisk} aggregates four independent heuristic signals into a normalized score $S \in [0.0, 1.0]$ and a list of human-readable reasons for HQ operators (\algoref{alg:fraud}). Incidents scoring $\geq 0.55$ are marked \texttt{High} risk and held for manual HQ verification before automatic dispatch.
+
+\begin{algorithm}[H]
+  \caption{Explainable fraud and prank risk scoring (\texttt{AITriageService})}
+  \label{alg:fraud}
+  \begin{algorithmic}[1]
+    \Require description $D$, phone $ph$, location $L$, recent requests $R$
+    \Ensure normalized score $S \in [0.0, 1.0]$, level $\in \{\text{Low}, \text{Medium}, \text{High}\}$, reasons $E$
+    \State $risk \gets 0.0$; $E \gets []$
+    \If{$D$ contains prank/test terms (``prank'', ``fake'', ``lol'', etc.)}
+      \State $risk \gets risk + 0.45$; append reason to $E$
+    \EndIf
+    \If{$D$ has $\geq 5$ repeated chars \textbf{or} $|D| < 4$}
+      \State $risk \gets risk + 0.25$ (spam) \textbf{or} $+0.15$ (vague); append reason to $E$
+    \EndIf
+    \If{$ph$ matches sequential/dummy patterns \textbf{or} $|ph| < 10$}
+      \State $risk \gets risk + 0.40$ (dummy) \textbf{or} $+0.20$ (short); append reason to $E$
+    \EndIf
+    \If{$L = (0,0)$ \textbf{or} $L$ outside Pakistan bounds ($\text{lat} \notin [23.5, 37.8]$ or $\text{lng} \notin [60.5, 77.5]$)}
+      \State $risk \gets risk + 0.25$ (zero) \textbf{or} $+0.40$ (out-of-bounds); append reason to $E$
+    \EndIf
+    \If{count of active requests from $ph$ in last $10\text{ min} \geq 2$}
+      \State $risk \gets risk + 0.35$; append velocity reason to $E$
+    \EndIf
+    \State $S \gets \min(1.0, \max(0.0, risk))$
+    \State $level \gets \text{High}$ if $S \geq 0.55$ else ($\text{Medium}$ if $S \geq 0.30$ else $\text{Low}$)
+    \State \Return $(S, level, E)$
+  \end{algorithmic}
+\end{algorithm}
+
+\subsection{Transactional Dispatch and Timestamp-Based Route Playback}
+
+When an ambulance is dispatched (either via HQ selection or upon driver acceptance of a 60-second offer), \texttt{RouteService.getRoadRoute} first fetches the driving polyline from OSRM (falling back to an interpolated corridor route if offline) outside the database write. A Firestore transaction then re-reads both the request and unit, verifies eligibility, binds them atomically, and initializes \texttt{route\_demos/\{employeeId\}}. Every portal evaluates the ambulance's live position purely from the shared timestamp and cumulative polyline distances (\algoref{alg:dispatch}).
+
+\begin{algorithm}[H]
+  \caption{Transactional dispatch and shared \texttt{RoutePlayback} progression}
+  \label{alg:dispatch}
+  \begin{algorithmic}[1]
+    \Require request $reqId$, eligible unit $empId$, route $R = (\text{points}, \text{durationSeconds})$
+    \Ensure atomic incident--unit pairing and deterministic position $pos(t)$
+    \State \textbf{Transaction:} read $req \gets \text{emergency\_requests}[reqId]$ and $unit \gets \text{employees}[empId]$
+    \If{$req.\text{status} \notin \{\text{Pending}, \text{Approved}\}$ \textbf{or} $unit.\text{status} \neq \text{``available''}$}
+      \State \textbf{abort} transaction (concurrent state conflict)
+    \EndIf
+    \State update $req.\text{status} \gets \text{``InProgress''}$, $req.\text{assignedEmployeeId} \gets empId$
+    \State update $unit.\text{status} \gets \text{``busy''}$, $unit.\text{activeRequestId} \gets reqId$
+    \State write $\text{route\_demos}[empId] \gets (reqId, R.\text{points}, \text{startedAt}=\text{now}, R.\text{durationSeconds}, \text{enabled}=\text{true})$
+    \State \textbf{Client Rendering at time $t$:}
+    \State $progress \gets \textsc{Clamp}\!\left(\frac{t_{\text{eff}} - \text{startedAt}}{\text{durationSeconds}}, 0, 1\right)$
+    \State $pos(t) \gets \textsc{InterpolateAlongPolyline}(R.\text{points}, progress \times \text{totalMeters})$
+    \If{$t \geq \text{startedAt} + \lceil \text{durationSeconds} \times 1000 \rceil + 5000\text{ ms}$}
+      \State reconcile $req.\text{status} \gets \text{``Arrived''}$ and stop route atomically
+    \EndIf
+  \end{algorithmic}
+\end{algorithm}
+
+\subsection{Bounded Photo Preparation and Trilingual Chatbot Retrieval}
+
+\texttt{PhotoCodec.compress} prepares camera/gallery images inside Firestore's free-tier limits by iteratively scaling down the maximum edge from 1024 px by a factor of $0.75$ and re-encoding as PNG (stripping EXIF metadata) until the payload is $\leq 256\text{ KiB}$. Meanwhile, \texttt{WelfareKnowledgeService.answer} tokenizes queries with English, Roman Urdu, and Urdu alias normalization, detects emergency distress intents immediately, queries read-only app records when relevant (e.g., matching blood donors by group and city), and returns guided app shortcuts (\algoref{alg:media-chat}).
+
+\begin{algorithm}[H]
+  \caption{Bounded PNG preparation (\texttt{PhotoCodec}) and trilingual chat routing}
+  \label{alg:media-chat}
+  \begin{algorithmic}[1]
+    \Require image bytes $B$ (for attachment) \textbf{or} user query $Q$ (for chatbot)
+    \Ensure PNG bytes $\leq 256\text{ KiB}$ \textbf{or} \texttt{ChatbotReply}
+    \State \textbf{Photo Compression:} decode $B$; validate JPEG/PNG/WebP signature and size $\leq 5\text{ MB}$
+    \For{$edge \in \{1024, 768, 576, 432, \dots, 64\}$}
+      \State render scaled image onto clean canvas and encode as PNG bytes $P$
+      \If{$|P| \leq 256 \times 1024$}
+        \State \Return $P$
+      \EndIf
+    \EndFor
+    \State \textbf{Chatbot Routing:} normalize $Q$ via Urdu/Roman Urdu alias map; check follow-up context
+    \If{$Q$ matches critical distress (``not breathing'', ``heart attack'', ``115'', ``behosh'')}
+      \State \Return emergency shortcut reply (\texttt{isEmergencyIntent = true})
+    \EndIf
+    \State match app workflow intent or filter live blood donors / requests and return \texttt{ChatbotReply}
+  \end{algorithmic}
+\end{algorithm}
+
+\section{Training Results and Model Evaluation}\label{sec:training}
+
+\begin{guide}
+This section is \textbf{mandatory for AI/ML/data science projects}. Describe the
+dataset, evaluation method, and performance metrics achieved.
+\end{guide}
+
+Unlike black-box neural classifiers trained on large external clinical logs, EdhiConnect AI's intelligent modules---\texttt{AITriageService} and \texttt{WelfareKnowledgeService}---are built using \textbf{deterministic rule-based NLP heuristics, Haversine geospatial thresholds, and local alias-normalized retrieval}. This design eliminates external LLM API latency and costs, guarantees explainable risk factors for human HQ dispatchers, and remains fully reproducible offline.
+
+Because no separate neural model weights are trained, evaluation is conducted against deterministic verification fixtures in \texttt{test/triage\_and\_features\_test.dart}, \texttt{test/app\_chat\_guide\_test.dart}, \texttt{test/chat\_context\_test.dart}, and \texttt{test/welfare\_updates\_test.dart}. \tabref{tab:triage-eval} summarizes the measured evaluation outputs across priority classification, fraud-risk scoring, duplicate matching, and trilingual chatbot guidance.
+
+\begin{table}[H]
+  \centering
+  \caption{Measured evaluation results of AI triage and chatbot modules}
+  \label{tab:triage-eval}
+  \begin{tabular}{|L{3.4cm}|L{4.8cm}|L{3.2cm}|L{2.6cm}|}
+    \hline
+    \textbf{Module / Task} & \textbf{Test Input} & \textbf{Measured Output} & \textbf{Result} \\ \hline
+    Priority Classification & ``Biker collision with unconscious victim and severe bleeding.'' & \texttt{Critical P1} & Pass \\ \hline
+    Priority Classification & ``Patient slipped and has an ankle fracture.'' & \texttt{Urgent P2} & Pass \\ \hline
+    Priority Classification & ``Routine patient transfer from clinic to home.'' & \texttt{Standard P3} & Pass \\ \hline
+    Duplicate Detection & New pin $\approx 30\text{ m}$ from active incident ($5\text{ min}$ old) & Matched \texttt{REQ-EXISTING-1} & Pass \\ \hline
+    Fraud Scoring & ``Testing emergency button lol just a prank...'', phone \texttt{03000000000} & \texttt{High} ($\text{score} \geq 0.55$, reasons listed) & Pass \\ \hline
+    Fraud Scoring & ``Emergency aaaaaaaaaaaaa'', coordinates $(51.5074, -0.1278)$ (UK) & \texttt{Medium/High} ($\text{score} \geq 0.40$, out-of-bounds) & Pass \\ \hline
+    Fraud Scoring & ``Head trauma victim... near Mandian bazaar'', valid PK pin/phone & \texttt{Low} ($\text{score} < 0.30$, reasons empty) & Pass \\ \hline
+    Trilingual Chatbot & ``I need an ambulance immediately!'' / Roman Urdu / Urdu queries & Emergency intent flagged; suggests 115 \& \texttt{Emergency Request} & Pass \\ \hline
+  \end{tabular}
+\end{table}
+
+\section{Security Techniques}\label{sec:security}
+
+\begin{guide}
+Describe the techniques used for authentication, encryption and attack
+prevention.
+\end{guide}
+
+EdhiConnect AI applies layered security controls across identity, client inputs, cloud database rules, and media storage:
+\begin{itemize}
+  \item \textbf{Firebase Authentication & Salted Credential Isolation:} Passwords are verified exclusively by Firebase Authentication \cite{firebaseDocs} and never stored in Firestore. Minimum password length is enforced at 8 characters.
+  \item \textbf{Opaque Dual-Identifier Aliasing:} \texttt{login\_aliases} stores only an opaque internal email (\texttt{@citizen.edhi.org}) for CNIC and normalized phone lookups. Collection listing on \texttt{login\_aliases} is denied to prevent user enumeration, and private \texttt{users/\{uid\}} profiles remain unreadable before authentication.
+  \item \textbf{Role-Based Access Control & Non-Escalation:} Public registration allows only \texttt{user} (Citizen) and \texttt{employee} (Driver) roles; \texttt{admin} accounts require trusted provisioning. User-owned profile updates cannot alter \texttt{role} or \texttt{isActive}.
+  \item \textbf{Cross-Document Transactional Rules (\texttt{getAfter()}):} \texttt{firestore.rules} enforces atomic coupling across documents: driver completion must simultaneously close the incident and set the unit \texttt{available}; owner cancellation must update \texttt{emergency\_usage} and release any assigned unit; and monetary donations must lock their normalized TID in \texttt{payment\_refs}.
+  \item \textbf{Abuse Prevention & Cancellation Limits:} Citizens may cancel only within 60 seconds of server creation time; three cancellations in 24 hours automatically trigger a 24-hour request block, while manual admin bans persist until lifted by HQ.
+  \item \textbf{Sanitized Bounded Attachments:} \texttt{SelectedPhoto} verifies magic-byte image signatures up to 5 MB, and \texttt{PhotoCodec} strips source EXIF metadata by re-encoding to PNG $\leq 256$ KiB.
+  \item \textbf{Transport & Rate Protection:} All Firebase, OSRM, and Nominatim traffic uses HTTPS/TLS, and the retained server authentication endpoint (\texttt{functions/phone-login.mjs}) enforces project-scoped ID token checks and per-identifier rate limiting via \texttt{auth\_login\_limits}.
+\end{itemize}
+
+\section{External APIs/SDKs}\label{sec:apis}
+
+\begin{guide}
+Describe the third-party APIs and SDKs used in the project, as in
+\tabref{tab:apis}.
+\end{guide}
+
+\tabref{tab:apis} lists the primary third-party SDKs, Flutter packages, and external HTTP APIs integrated into EdhiConnect AI along with their versions and usage locations.
+
+\begin{longtable}{|L{3.1cm}|L{3.5cm}|L{3.4cm}|L{3.8cm}|}
+  \caption{Details of APIs and SDKs used in the project}
+  \label{tab:apis} \\ \hline
+  \textbf{Name and version of API/SDK} & \textbf{Description} & \textbf{Purpose of usage} & \textbf{Module/Class where used} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{Name and version of API/SDK} & \textbf{Description} & \textbf{Purpose of usage} & \textbf{Module/Class where used} \\ \hline
+  \endhead
+  \texttt{firebase\_core} (\texttt{\^{}4.14.0}) & Core Firebase initialization SDK & Connects Flutter client to project \texttt{eedhi-b08e1} & \texttt{main.dart}, \texttt{firebase\_options.dart} \\ \hline
+  \texttt{firebase\_auth} (\texttt{\^{}6.6.1}) & Firebase Authentication SDK & Sign-in, registration, secondary admin user creation & \texttt{AuthService}, \texttt{FirestoreService} \\ \hline
+  \texttt{cloud\_firestore} (\texttt{\^{}6.9.0}) & Cloud Firestore client SDK & Real-time snapshot streams and atomic transactions & \texttt{FirestoreService}, \texttt{AuthService} \\ \hline
+  \texttt{firebase\_messaging} (\texttt{\^{}16.7.0}) & Firebase Cloud Messaging & Foreground notifications and device FCM token binding & \texttt{NotificationService} \\ \hline
+  \texttt{firebase\_storage} (\texttt{\^{}13.6.0}) & Firebase Storage SDK & Storage rule support and media path configuration & \texttt{storage.rules}, dependencies \\ \hline
+  \texttt{flutter\_map} (\texttt{\^{}8.3.2}) + OSM Tiles & Interactive tile map widget & Renders patient pins, ambulances, centers, and route polylines & \texttt{InteractiveMapWidget}, \texttt{MapLocationPicker} \\ \hline
+  OSRM HTTP API (\texttt{v1}) & Open Source Routing Machine & \texttt{/route/v1/driving} geometry and \texttt{/nearest/v1/driving} road snapping & \texttt{RouteService} \\ \hline
+  Nominatim API & OpenStreetMap geocoding API & Reverse geocoding coordinates to street addresses & \texttt{LocationService} \\ \hline
+  \texttt{geolocator} (\texttt{\^{}14.0.3}) & Device GPS location plugin & Requests location permission and current device coordinates & \texttt{LocationService} \\ \hline
+  \texttt{image\_picker} (\texttt{\^{}1.2.3}) & Camera and gallery picker & Selects image bytes for donations and missing persons & \texttt{PhotoPickerField} \\ \hline
+  \texttt{provider} (\texttt{\^{}6.1.5+1}) & State management library & Provides reactive services across widget trees & \texttt{main.dart}, portal screens \\ \hline
+  \texttt{url\_launcher} (\texttt{\^{}6.3.2}) & Platform URL/intent launcher & Opens phone dialer, SMS, and external map navigation & Quick Help, Driver & HQ actions \\ \hline
+  \texttt{file\_saver} (\texttt{\^{}0.4.0}) & Cross-platform file download & Saves EasyPaisa QR card image locally & \texttt{PayByQrCard} \\ \hline
+\end{longtable}
+
+\section{User Interface}\label{sec:ui}
+
+\begin{guide}
+Present the user interface of each sub-system as numbered figures, and describe
+each screen in text.
+\end{guide}
+
+The EdhiConnect AI user interface adapts automatically to mobile viewports (320 px--390 px) and desktop web consoles (1280 px+) using Material 3 widgets and \texttt{AppRouter} role routing. The principal screens across all portals are described below; clean placeholder slots are prepared for inserting live application screenshots into \texttt{figures/}.
+
+\subsection{Authentication Screens}
+\begin{itemize}
+  \item \textbf{Login Screen (\texttt{LoginScreen}):} Provides a segmented toggle between \textbf{CNIC} and \textbf{Phone} login modes alongside staff email support, password visibility toggle, inline validation, and navigation to registration.
+  \item \textbf{Registration Screen (\texttt{RegisterScreen}):} Allows users to register as a \textbf{Citizen} or \textbf{Driver}, capturing full name, 13-digit CNIC, Pakistani mobile number, address, optional email, and password ($\geq 8$ characters).
+\end{itemize}
+
+%% TODO (UI Screenshots): Upload ui-login.png and ui-register.png to figures/ and uncomment below.
+%% \begin{figure}[H]
+%%   \centering
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-login}
+%%     \caption{Login screen}\label{fig:ui-login}
+%%   \end{minipage}\hfill
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-register}
+%%     \caption{Registration screen}\label{fig:ui-register}
+%%   \end{minipage}
+%% \end{figure}
+
+\subsection{Citizen Portal Screens}
+\begin{itemize}
+  \item \textbf{Citizen Home Screen (\texttt{UserHomeScreen}):} Displays the user greeting, live current-location banner with refresh action, quick emergency/SOS trigger, active request cards, and quick links to Welfare and Quick Help modules.
+  \item \textbf{Emergency Request & Location Picker (\texttt{LocationPickerSheet}):} Enables emergency category selection, symptom description, callback verification, and interactive OpenStreetMap pin confirmation.
+  \item \textbf{Request Tracking Screen (\texttt{TrackRequestScreen} / \texttt{EmergencyDetailView}):} Displays live mission stages (\texttt{Pending} through \texttt{Completed}), animated ambulance progress along the OSRM road route, an eligible 60-second Cancel countdown, and completion confirmation after arrival.
+  \item \textbf{Donations Screen (\texttt{DonationsScreen} \& \texttt{PayByQrCard}):} Supports Money, Ration, and Clothing donations with optional campaigns, an EasyPaisa QR card with one-tap download, normalized TID validation, optional photo previews, and verification history.
+  \item \textbf{Blood Bank Screen (\texttt{BloodBankScreen}):} Organizes \textbf{Requests}, \textbf{Donate}, and \textbf{Donors} tabs with ABO/Rh blood-group and city filters plus urgent need posting.
+  \item \textbf{Missing Persons Screen (\texttt{MissingPersonsScreen} \& \texttt{MissingPersonForm}):} Displays searchable missing-person bulletins with status filters and allows submission of identifying details, last-seen location/time, and compressed photo previews.
+  \item \textbf{Quick Help & AI Chatbot (\texttt{EdhiCentersScreen}, \texttt{FirstAidScreen}, \texttt{AIChatbotScreen}):} Provides searchable Edhi centers, first-aid procedures, SOS helplines, and a trilingual chat guide with quick action chips.
+\end{itemize}
+
+%% TODO (UI Screenshots): Upload Citizen Portal screenshots to figures/ and uncomment below.
+%% \begin{figure}[H]
+%%   \centering
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-citizen-home}
+%%     \caption{Citizen home screen}\label{fig:ui-citizen-home}
+%%   \end{minipage}\hfill
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-track-request}
+%%     \caption{Live emergency tracking screen}\label{fig:ui-track-request}
+%%   \end{minipage}
+%% \end{figure}
+%%
+%% \begin{figure}[H]
+%%   \centering
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-donations}
+%%     \caption{Donations and EasyPaisa QR screen}\label{fig:ui-donations}
+%%   \end{minipage}\hfill
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-blood-bank}
+%%     \caption{Blood Bank directory screen}\label{fig:ui-blood-bank}
+%%   \end{minipage}
+%% \end{figure}
+%%
+%% \begin{figure}[H]
+%%   \centering
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-missing-persons}
+%%     \caption{Missing persons bulletin screen}\label{fig:ui-missing-persons}
+%%   \end{minipage}\hfill
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-chatbot}
+%%     \caption{Trilingual AI welfare chatbot screen}\label{fig:ui-chatbot}
+%%   \end{minipage}
+%% \end{figure}
+
+\subsection{Driver Portal Screens}
+\begin{itemize}
+  \item \textbf{Employee Dashboard (\texttt{EmployeeDashboardScreen} \& \texttt{IncomingOfferCard}):} Shows the driver's HQ-linked ambulance unit, duty toggle (\texttt{available}/\texttt{offline}), incoming 60-second dispatch offer countdown cards, and accountability status.
+  \item \textbf{Driver Mission Screen (\texttt{DriverMissionScreen}):} Presents patient coordinates, emergency category, description, direct call/navigation intents, and buttons to advance mission statuses to \texttt{Arrived} and \texttt{Completed}.
+\end{itemize}
+
+%% TODO (UI Screenshots): Upload Driver Portal screenshots to figures/ and uncomment below.
+%% \begin{figure}[H]
+%%   \centering
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-driver-dashboard}
+%%     \caption{Driver dashboard and incoming offer card}\label{fig:ui-driver-dashboard}
+%%   \end{minipage}\hfill
+%%   \begin{minipage}[t]{0.45\textwidth}\centering
+%%     \includegraphics[width=0.75\textwidth,height=6.5cm,keepaspectratio]{ui-driver-mission}
+%%     \caption{Driver active mission screen}\label{fig:ui-driver-mission}
+%%   \end{minipage}
+%% \end{figure}
+
+\subsection{Admin HQ Portal Screens}
+\begin{itemize}
+  \item \textbf{Admin Dashboard & Dispatch Map (\texttt{AdminDashboardScreen}, \texttt{AdminDispatchMapView}):} Displays operational KPIs, cancellation alert banners, the priority-ordered emergency queue with fraud-risk reasons, unit assignment controls, and live route playback speed multipliers ($1\times$, $3\times$, $10\times$).
+  \item \textbf{Fleet & Registered Drivers (\texttt{RegisteredDriversPanel}):} Separates registered driver accounts from ambulance inventory, enabling HQ to link eligible units or create new ambulances with road-snapped map parking pins.
+  \item \textbf{Welfare, People & Database Explorer (\texttt{AdminDonationsView}, \texttt{AdminMissingPersonsView}, \texttt{AdminUsersView}, \texttt{AdminDatabaseView}):} Provides TID approval/rejection, searchable missing-person photo inspection, user ban/unban management, and a 19-collection JSON record explorer with read-only audit history.
+\end{itemize}
+
+%% TODO (UI Screenshots): Upload Admin HQ screenshots to figures/ and uncomment below.
+%% \begin{figure}[H]
+%%   \centering
+%%   \includegraphics[width=0.92\textwidth]{ui-admin-dispatch}
+%%   \caption{Admin HQ dispatch queue and operational map}
+%%   \label{fig:ui-admin-dispatch}
+%% \end{figure}
+%%
+%% \begin{figure}[H]
+%%   \centering
+%%   \includegraphics[width=0.92\textwidth]{ui-admin-fleet}
+%%   \caption{Admin HQ fleet operations and registered drivers panel}
+%%   \label{fig:ui-admin-fleet}
+%% \end{figure}
+
+\section{Deployment}\label{sec:deployment}
+
+\begin{guide}
+Specify the environment used to host and test the application, the software
+stack with versions, and the physical deployment diagram.
+\end{guide}
+
+EdhiConnect AI is packaged for multi-platform execution across Android smartphones and web browsers, connected to Firebase cloud infrastructure (\texttt{eedhi-b08e1}). The production web release bundle (\texttt{flutter build web --release}) is deployed to Firebase Hosting with rewrite rules to \texttt{index.html} and strict cache headers, while the Android release build (\texttt{flutter build apk --release}) produces the deliverable package \texttt{EdhiConnect.apk} (application ID \texttt{com.eeedhi}, version \texttt{1.0.0+1}, size 62,631,297 bytes in the baseline deliverable). \tabref{tab:deployment} summarizes the deployment nodes, software artifacts, and communication protocols.
+
+\begin{table}[H]
+  \centering
+  \caption{Deployment environment}
+  \label{tab:deployment}
+  \begin{tabular}{|L{3.0cm}|L{5.2cm}|L{5.6cm}|}
+    \hline
+    \textbf{Node} & \textbf{Software deployed} & \textbf{Communication} \\ \hline
+    Android Client Device & Flutter Android APK (\texttt{EdhiConnect.apk}, \texttt{com.eeedhi}, Java/Kotlin 17 target) & HTTPS/TLS via Firebase SDK, OSRM, Nominatim, OSM tiles \\ \hline
+    Web Browser Client & Flutter Web release bundle (Citizen, Driver, and Admin HQ portals) & HTTPS/TLS via Firebase Hosting and Firestore listeners \\ \hline
+    Firebase Cloud (\texttt{eedhi-b08e1}) & Firebase Authentication, Cloud Firestore + \texttt{firestore.rules}, Storage rules, Hosting & Encrypted SDK streams, server timestamps, and declarative rules \\ \hline
+    Cloud Functions (Optional Blaze) & Node.js 22 runtime (\texttt{scheduleAmbulanceArrival}, \texttt{commitAmbulanceArrival}) & Cloud Tasks HTTPS trigger and Admin SDK transactions \\ \hline
+    External Geo Services & OpenStreetMap tiles, OSRM routing server, Nominatim lookup & Stateless HTTPS REST requests \\ \hline
+  \end{tabular}
+\end{table}
+
+%% TODO (Deployment Diagram): Upload deployment-diagram.png to figures/ and uncomment below.
+%% \begin{figure}[H]
+%%   \centering
+%%   \includegraphics[width=0.90\textwidth]{deployment-diagram}
+%%   \caption{Deployment diagram of EdhiConnect AI}
+%%   \label{fig:deployment}
+%% \end{figure}

@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:latlong2/latlong.dart';
 
-/// Shared, timestamp-based simulated journey. No device GPS is used.
 class RoutePlayback {
   final String requestId;
   final List<LatLng> points;

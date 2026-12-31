@@ -99,19 +99,16 @@ service cloud.firestore {
         && getAfter(jobPath).data.status == 'Cancelled'
         && getAfter(jobPath).data.updatedAt == request.time;
     }
-    // ---------- Driver acknowledgement (60-second offers) ----------
     function reqPath(id) { return /databases/$(database)/documents/emergency_requests/$(id); }
     function unitPath(id) { return /databases/$(database)/documents/employees/$(id); }
     function offerPath(id) { return /databases/$(database)/documents/dispatch_offers/$(id); }
     function offerWindow() { return duration.value(60, 's'); }
     function hasOffer(r) { return r.get('offerEmployeeId', null) != null; }
     function skippedOf(r) { return r.get('skippedEmployeeIds', []); }
-    // Unit is free for a new offer: none pending, or the old one lapsed (+5 s).
     function unitFreeForOffer(u) {
       return u.get('pendingOfferRequestId', '') == '' || u.get('pendingOfferAt', null) == null
         || request.time >= u.pendingOfferAt + duration.value(65, 's');
     }
-    // The request owner's app offers its own waiting request to a linked driver.
     function ownerOffers(id) {
       let before = resource.data;
       let after = request.resource.data;
@@ -133,7 +130,6 @@ service cloud.firestore {
         && offer.driverUserId == unit.userId && offer.requestUserId == request.auth.uid
         && offer.outcome == 'pending' && offer.offeredAt == request.time;
     }
-    // Everyone nearby passed: the owner may restart the round and raise the HQ alert.
     function ownerRestartsRound() {
       let before = resource.data;
       let after = request.resource.data;
@@ -142,8 +138,6 @@ service cloud.firestore {
         && after.skippedEmployeeIds.size() == 0 && after.dispatchAlert == true
         && after.updatedAt == request.time;
     }
-    // Closes the current offer - declined in time by the driver, or missed after
-    // the window (by the owner's or the driver's app) - and skips that driver.
     function releasesOffer(id) {
       let before = resource.data;
       let after = request.resource.data;
@@ -160,7 +154,6 @@ service cloud.firestore {
         && (before.get('dispatchAlert', false) == false || after.dispatchAlert == true)
         && ((expired && offer.outcome == 'missed') || (isDriver && !expired && offer.outcome == 'declined'));
     }
-    // The offered driver accepts in time; the trip starts in the same transaction.
     function acceptsOffer(id) {
       let before = resource.data;
       let after = request.resource.data;
@@ -181,7 +174,6 @@ service cloud.firestore {
       return driver() && resource.data.get('offerEmployeeId', null) != null
         && get(unitPath(resource.data.offerEmployeeId)).data.userId == request.auth.uid;
     }
-    // Employee-doc side of an owner-created offer.
     function receivesOffer(employeeId) {
       let after = request.resource.data;
       let job = getAfter(reqPath(after.pendingOfferRequestId)).data;
@@ -191,7 +183,6 @@ service cloud.firestore {
         && after.pendingOfferAt == request.time
         && job.userId == request.auth.uid && job.offerEmployeeId == employeeId && job.offerAt == request.time;
     }
-    // Employee-doc side of a driver accepting their own offer.
     function acceptsOwnOffer(employeeId) {
       let after = request.resource.data;
       let job = getAfter(reqPath(after.activeRequestId)).data;
@@ -202,15 +193,12 @@ service cloud.firestore {
         && resource.data.get('pendingOfferRequestId', '') == after.activeRequestId
         && job.assignedEmployeeId == employeeId && job.status == 'InProgress' && job.acceptedAt == request.time;
     }
-    // A driver may always clear their own offer flag (it only frees them).
     function clearsOwnOffer() {
       return driver() && resource.data.userId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingOfferRequestId', 'pendingOfferAt', 'missedStreak'])
         && request.resource.data.pendingOfferRequestId == '' && request.resource.data.pendingOfferAt == null
         && request.resource.data.get('missedStreak', 0) == 0;
     }
-    // A missed offer adds one to the unit's streak; the 2nd in a row takes an
-    // available unit off duty. Each offer can be counted only once.
     function countsMissedOffer(employeeId) {
       let before = resource.data;
       let after = request.resource.data;
@@ -228,7 +216,6 @@ service cloud.firestore {
         && (after.get('pendingOfferRequestId', '') == '' || after.get('pendingOfferRequestId', '') == before.get('pendingOfferRequestId', ''))
         && (after.get('pendingOfferAt', null) == null || after.get('pendingOfferAt', null) == before.get('pendingOfferAt', null));
     }
-    // Driver switches back on after being taken off duty; this clears the mark.
     function driverBackOnDuty() {
       return driver() && resource.data.userId == request.auth.uid
         && resource.data.status == 'offline' && request.resource.data.status == 'available'
@@ -236,7 +223,6 @@ service cloud.firestore {
         && request.resource.data.get('autoOfflineAt', null) == null
         && request.resource.data.get('missedStreak', 0) == 0;
     }
-    // Driver creates the road journey for the job they just accepted.
     function driverStartsAcceptedTrip(employeeId) {
       let after = request.resource.data;
       let job = getAfter(reqPath(after.requestId)).data;
@@ -255,7 +241,6 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /route_demos/{employeeId} {
-      // Private simulated journeys: only admin controls routes and trip stages.
       allow get: if admin() || (active() &&
         ((exists(/databases/$(database)/documents/route_demos/$(employeeId))
           && (resource.data.userId == request.auth.uid || resource.data.driverUserId == request.auth.uid))
@@ -293,8 +278,6 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /login_aliases/{identifier} {
-      // Exact username lookup exposes only an opaque Auth address. Password
-      // verification and all personal data access still require Firebase Auth.
       allow get: if true;
       allow list: if false;
       allow create: if signedIn()
@@ -388,19 +371,16 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['outcome', 'respondedAt'])
         && request.resource.data.respondedAt == request.time
         && (
-          // Missed: the window passed and the request no longer points at this offer.
           (request.resource.data.outcome == 'missed'
             && request.time >= resource.data.offeredAt + offerWindow()
             && (resource.data.requestUserId == request.auth.uid || resource.data.driverUserId == request.auth.uid)
             && getAfter(reqPath(resource.data.requestId)).data.get('offerId', null) != offerId)
-          // Declined or accepted by the driver inside the window.
           || (request.resource.data.outcome in ['declined', 'accepted']
             && resource.data.driverUserId == request.auth.uid
             && request.time < resource.data.offeredAt + offerWindow()
             && getAfter(reqPath(resource.data.requestId)).data.get('offerId', null) != offerId
             && (request.resource.data.outcome == 'declined'
               || getAfter(reqPath(resource.data.requestId)).data.assignedEmployeeId == resource.data.employeeId))
-          // Cancelled: the patient's request closed while the offer was waiting.
           || (request.resource.data.outcome == 'cancelled'
             && (resource.data.requestUserId == request.auth.uid || resource.data.driverUserId == request.auth.uid)
             && getAfter(reqPath(resource.data.requestId)).data.status in ['Cancelled', 'Completed'])
@@ -434,13 +414,11 @@ service cloud.firestore {
     match /edhi_centers/{id} { allow read: if active(); allow write: if admin(); }
     match /donations/{id} {
       allow read: if admin() || owned();
-      // A monetary claim must lock its Transaction ID in the same write.
       allow create: if active() && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'Pending'
         && (request.resource.data.get('transactionReference', '') == ''
           || getAfter(/databases/$(database)/documents/payment_refs/$(request.resource.data.paymentMethod.lower().replace('[^a-z0-9]', '') + '_' + request.resource.data.transactionReference.upper())).data.donationId == id);
       allow update, delete: if admin();
     }
-    // One document per paid transaction: a TID can be claimed once.
     match /payment_refs/{refId} {
       allow get: if admin() || (active() && resource.data.userId == request.auth.uid);
       allow list: if admin();
@@ -484,8 +462,6 @@ service cloud.firestore {
       allow update, delete: if admin();
     }
     match /tasks/{id} { allow read: if admin() || assigned(); allow write: if admin(); }
-    // The authenticated admin database editor can manage application records.
-    // Audit events stay append-only; backend authentication rate limits stay private.
     match /{collection}/{id} {
       allow read, write: if admin() && collection in [
         'users', 'employees', 'edhi_centers', 'emergency_requests', 'emergency_usage',

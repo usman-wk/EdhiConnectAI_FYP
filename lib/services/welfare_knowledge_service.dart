@@ -25,8 +25,6 @@ class _KnowledgeEntry {
   ]);
 }
 
-/// Cached local retrieval: public source data never receives private chat text.
-/// External reference material stays internal; replies use implemented app workflows.
 class WelfareKnowledgeService {
   static Future<void>? _loading;
   static final List<_KnowledgeEntry> _scraped = [];
@@ -57,7 +55,6 @@ class WelfareKnowledgeService {
         }
       }
     } catch (_) {
-      /* Reviewed offline answers remain available. */
     }
   }
 
@@ -400,7 +397,6 @@ class WelfareKnowledgeService {
     );
   }
 
-  // Clean up old persisted replies without changing the stored conversation.
   static String displayText(String text) {
     final clean = text.replaceAll(RegExp(r'\n\nSource:[^\n]*'), '').trim();
     if (RegExp(

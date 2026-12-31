@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-/// ResponsiveShell wraps screens to ensure optimal layout on both mobile and web.
-/// For mobile screens (User & Employee), it centers the layout in a clean phone frame
-/// on desktop browsers. For Admin screens or wide layouts, it utilizes the full canvas.
 class ResponsiveShell extends StatelessWidget {
   final Widget child;
   final bool allowWide;
@@ -83,7 +80,6 @@ class ResponsiveShell extends StatelessWidget {
           );
         }
 
-        // On desktop browser for User/Employee view, center in phone container
         return Scaffold(
           backgroundColor: const Color(0xFFEDF4F1),
           body: SafeArea(

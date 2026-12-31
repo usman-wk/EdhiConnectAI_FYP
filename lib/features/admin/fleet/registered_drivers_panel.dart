@@ -7,7 +7,6 @@ import '../../../models/app_user.dart';
 import '../../../models/employee.dart';
 import '../../../services/firestore_service.dart';
 
-/// Driver accounts exist before their operational ambulance assignment.
 class RegisteredDriversPanel extends StatefulWidget {
   final List<Employee> ambulances;
   final LatLng stagingPoint;

@@ -31,7 +31,6 @@ class ChatContextService {
     return null;
   }
 
-  /// Stop at a topic switch so a previous patient's group/city does not leak into a new task.
   static List<String> topicHistory(String message, List<String> history) {
     final current =
         topic(message) ??

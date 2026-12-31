@@ -3,7 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class ChatMessage {
   final String messageId;
   final String threadId;
-  final String sender; // 'user', 'bot', 'admin'
+  final String sender;
   final String message;
   final DateTime? timestamp;
   final bool isEmergency;

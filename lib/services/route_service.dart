@@ -26,7 +26,6 @@ class RouteService {
 
   static final Map<String, RoadRouteResult> _routeCache = {};
 
-  /// Position generated vehicles on a drivable road, never in a random building.
   static Future<LatLng> snapToRoad(LatLng point) async {
     if (!point.latitude.isFinite ||
         !point.longitude.isFinite ||
@@ -64,13 +63,10 @@ class RouteService {
     );
   }
 
-  /// Fetches the real road-following route from OSRM (Open Source Routing Machine)
-  /// If offline or timed out, gracefully falls back to an interpolated road-grid corridor.
   static Future<RoadRouteResult> getRoadRoute(
     LatLng start,
     LatLng destination,
   ) async {
-    // Generate cache key rounded to 4 decimals (~11 meters resolution)
     final cacheKey =
         '${start.latitude.toStringAsFixed(4)},${start.longitude.toStringAsFixed(4)}->'
         '${destination.latitude.toStringAsFixed(4)},${destination.longitude.toStringAsFixed(4)}';
@@ -111,7 +107,6 @@ class RouteService {
               );
             }).toList();
 
-            // Densify road points to uniform ~22-meter micro-steps for silky-smooth momentum
             final smoothPoints = densifyRoute(
               roadPoints,
               maxDistanceMeters: 22.0,
@@ -120,7 +115,6 @@ class RouteService {
             final distKm = double.parse(
               (distanceMeters / 1000.0).toStringAsFixed(1),
             );
-            // Routing estimate only; do not invent a siren/traffic advantage.
             final adjustedDurationMinutes = (durationSec / 60.0).ceil();
             final etaMin = adjustedDurationMinutes < 1
                 ? 1
@@ -146,15 +140,10 @@ class RouteService {
       debugPrint('OSRM routing fetch fallback: $e');
     }
 
-    // Fallback: Generate realistic road-grid waypoints with road circuity factor
     final fallbackResult = generateCorridorRoute(start, destination);
-    // Never cache routing failures: the next attempt can recover connectivity.
     return fallbackResult;
   }
 
-  /// Densifies a list of waypoints so that no two consecutive points are further apart
-  /// than [maxDistanceMeters]. This ensures constant-velocity smooth transit simulation
-  /// and rich polyline curves without abrupt velocity spikes.
   static List<LatLng> densifyRoute(
     List<LatLng> points, {
     double maxDistanceMeters = 16.0,
@@ -190,7 +179,6 @@ class RouteService {
     return densified;
   }
 
-  /// Synthesizes realistic street turns along the terrain corridor when offline
   static RoadRouteResult generateCorridorRoute(
     LatLng start,
     LatLng destination,
@@ -202,20 +190,17 @@ class RouteService {
       destination.longitude,
     );
 
-    // Urban/Mountain road network circuity factor (Abbottabad topology ~1.30x)
     final roadDist = double.parse((straightDist * 1.30).toStringAsFixed(1));
     final eta = LocationService.calculateEtaMinutes(
       roadDist,
       averageSpeedKmH: 42.0,
     );
 
-    // Multi-segment street turn waypoints along the road axis
     final List<LatLng> points = [start];
 
     final double latDiff = destination.latitude - start.latitude;
     final double lngDiff = destination.longitude - start.longitude;
 
-    // Mid-segment street bends
     points.add(
       LatLng(start.latitude + latDiff * 0.35, start.longitude + lngDiff * 0.15),
     );

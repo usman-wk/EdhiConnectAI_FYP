@@ -24,7 +24,6 @@ void main() {
       () async {
         final stopwatch = Stopwatch()..start();
 
-        // Step 1: User specifies emergency category & basic details (Tap 1)
         const category = EmergencyCategories.roadAccident;
         const location = RequestLocation(
           latitude: 34.1986,
@@ -32,7 +31,6 @@ void main() {
           address: 'Mandian Chowk, Abbottabad',
         );
 
-        // Step 2: User triggers SOS dispatch (Tap 2)
         final req = EmergencyRequest(
           requestId: '',
           userId: 'citizen_test_1',
@@ -49,7 +47,6 @@ void main() {
         final newId = await firestore.submitEmergencyRequest(req);
         stopwatch.stop();
 
-        // Assertions
         expect(newId, isNotEmpty);
         expect(newId.startsWith('REQ-'), isTrue);
         expect(
@@ -107,14 +104,12 @@ void main() {
       () async {
         final stopwatch = Stopwatch()..start();
 
-        // Measure simultaneous stream fetches for Admin Console
         final requests = await firestore.getRequestsStream().first;
         final donations = await firestore.getDonationsStream().first;
         final donors = await firestore.getBloodDonorsStream().first;
         final users = await firestore.getUsersStream().first;
         final centers = firestore.getEdhiCenters();
 
-        // Compute dashboard KPI rollups
         final pendingCount = requests
             .where((r) => r.status == EmergencyStatus.pending)
             .length;
@@ -150,7 +145,6 @@ void main() {
     test(
       'NFR-USE-03: Driver Mission Progression & Lifecycle Updates',
       () async {
-        // Create fresh request
         final reqId = await firestore.submitEmergencyRequest(
           EmergencyRequest(
             requestId: '',
@@ -170,7 +164,6 @@ void main() {
           ),
         );
 
-        // Admin assigns driver
         await firestore.assignRequest(
           requestId: reqId,
           employeeId: 'driver_mock_2',
@@ -182,7 +175,6 @@ void main() {
         expect(assignedReq.status, EmergencyStatus.assigned);
         expect(assignedReq.assignedEmployeeId, 'driver_mock_2');
 
-        // Driver marks En Route (In Progress)
         await firestore.updateRequestStatus(reqId, EmergencyStatus.inProgress);
         list = await firestore.getRequestsStream().first;
         expect(
@@ -190,7 +182,6 @@ void main() {
           EmergencyStatus.inProgress,
         );
 
-        // Arrival must be explicitly confirmed before completion.
         await firestore.updateRequestStatus(reqId, EmergencyStatus.arrived);
         await firestore.updateRequestStatus(reqId, EmergencyStatus.completed);
         list = await firestore.getRequestsStream().first;
@@ -224,7 +215,6 @@ void main() {
         expect(citizen.isAdmin, isFalse);
         expect(citizen.isActive, isTrue);
 
-        // Admin deactivates user
         await firestore.updateUserStatus(citizen.id, false);
         final updatedUsers = await firestore.getUsersStream().first;
         final updatedCitizen = updatedUsers.firstWhere(
@@ -254,7 +244,6 @@ void main() {
         expect(retrieved.amount, 10000);
         expect(retrieved.status, 'Pending');
 
-        // Admin verifies donation
         await firestore.verifyDonation(donationId);
         final verifiedList = await firestore.getDonationsStream().first;
         expect(
@@ -322,7 +311,6 @@ void main() {
         final submitted = streamList.firstWhere((r) => r.reportId == reportId);
         expect(submitted.isSearching, isTrue);
 
-        // Mark Found
         await firestore.updateMissingPersonStatus(reportId, 'Found');
         streamList = await firestore.getMissingPersonsStream().first;
         expect(

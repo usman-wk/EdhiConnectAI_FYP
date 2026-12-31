@@ -1,7 +1,5 @@
 import '../models/edhi_center.dart';
 
-/// Published office contacts checked 2026-10-02. Addresses are not surveyed
-/// coordinates. Never infer ambulance inventory or operational availability.
 const edhiCenterDirectory = <EdhiCenter>[
   EdhiCenter(
     centerId: 'edhi_karachi_head',

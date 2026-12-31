@@ -24,7 +24,6 @@ class _BloodBankScreenState extends State<BloodBankScreen>
   late TabController _tabController;
   String? _city;
 
-  /// Opens on the user's own city; "All cities" shows everything.
   String get _selectedCity {
     if (_city != null) return _city!;
     final own = PakistanCities.normalize(
@@ -131,7 +130,6 @@ class _BloodBankScreenState extends State<BloodBankScreen>
   }
 }
 
-/// Friendly empty state with a one-tap "see every city" action.
 class _CityEmpty extends StatelessWidget {
   final IconData icon;
   final String message;
@@ -606,7 +604,6 @@ class _UrgentBloodNeedsTab extends StatelessWidget {
   }
 }
 
-/// Read-only field that opens the city list.
 class _CityField extends StatelessWidget {
   final String city;
   final String label;

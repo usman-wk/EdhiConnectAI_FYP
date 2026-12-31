@@ -1,6 +1,5 @@
 import '../models/chatbot_reply.dart';
 
-/// Only features implemented in the app can become user-facing guidance.
 class AppChatGuide {
   static const _home = [
     'Open Emergency Request',
@@ -68,7 +67,6 @@ class AppChatGuide {
         ['Open Home', 'Request status', 'Open Profile'],
       );
     }
-    // A short follow-up inherits the latest service, without inventing live status.
     final followUp = has(
       r'^(where|how|status|what next|and now|what about their number|their number|what about it|kahan|kaise|aur|charges|cost|price|fees|kitna)[?.!\s]*$',
     );

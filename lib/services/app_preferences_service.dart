@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Runtime accessibility and language preferences.
-///
-/// The state intentionally has no dependency on a platform plug-in, so the
-/// emergency UI remains available in the browser, tests, and offline builds.
 class AppPreferencesService extends ChangeNotifier {
   bool _isUrdu = false;
   bool _highContrast = false;

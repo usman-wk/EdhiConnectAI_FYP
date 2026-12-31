@@ -39,20 +39,19 @@ class EmergencyRequest {
   final RequestLocation location;
   final String description;
   final String
-  status; // 'Pending', 'Approved', 'Assigned', 'InProgress', 'Completed', 'Cancelled'
-  final String priority; // 'Critical P1', 'Urgent P2', 'Standard P3'
+  status;
+  final String priority;
   final bool isDuplicate;
   final String? duplicateOfRequestId;
   final String? assignedEmployeeId;
   final String? assignedEmployeeName;
-  final double fraudRiskScore; // 0.0 (Legitimate) to 1.0 (High Risk / Fraud)
-  final String fraudRiskLevel; // 'Low', 'Medium', 'High'
+  final double fraudRiskScore;
+  final String fraudRiskLevel;
   final String? fraudReason;
   final bool isVerified;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
-  // Driver acknowledgement (offer) state.
   final String? offerId;
   final String? offerEmployeeId;
   final DateTime? offerAt;
@@ -61,7 +60,6 @@ class EmergencyRequest {
   final bool dispatchAlert;
   final DateTime? acceptedAt;
 
-  /// City derived from the patient pin, used for regional reports.
   final String city;
 
   bool get hasOffer => offerEmployeeId != null && offerEmployeeId!.isNotEmpty;

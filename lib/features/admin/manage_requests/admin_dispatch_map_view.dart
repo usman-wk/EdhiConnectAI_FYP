@@ -26,7 +26,7 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
   EmergencyRequest? _selectedRequest;
   Employee? _selectedAmbulance;
   String _activeFilter =
-      'all'; // 'all', 'available', 'dispatched', 'emergencies'
+      'all';
   LatLng _mapCenter = LocationService.defaultLocation;
   double _mapZoom = 13.5;
   bool _showQuickList = false;
@@ -709,7 +709,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
             final polylines = <Polyline>[];
             final polylineMarkerKeys = <Polyline, Key>{};
 
-            // 1. Edhi Center Markers
             for (final c in centers.where((c) => c.hasCoordinates)) {
               markers.add(
                 MapMarkerBuilder.edhiCenterPin(
@@ -727,7 +726,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
             final incidentUnitJob = incidentUnit == null
                 ? null
                 : firestore.getCurrentAssignment(incidentUnit, activeRequests);
-            // A historical incident must not highlight another patient's unit.
             final selectedUnitId =
                 _selectedAmbulance?.employeeId ??
                 (incidentUnitJob?.requestId == _selectedRequest?.requestId
@@ -746,7 +744,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
             final highlightedMarkers = <Marker>[];
             final highlightedPolylines = <Polyline>[];
 
-            // 2. Ambulance markers and their current assignment only.
             for (final driver in drivers.where((e) => e.hasValidLocation)) {
               final assignedReq = firestore.getCurrentAssignment(
                 driver,
@@ -775,7 +772,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
                 );
               }
 
-              // Route Polyline if assigned
               if (!isFiltered && assignedReq != null) {
                 if (!assignedReq.location.hasValidCoordinates) continue;
                 final reqLat = assignedReq.location.latitude != 0.0
@@ -816,10 +812,9 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
                     startPoint,
                   );
                 } else {
-                  routePoints = []; // No invented road geometry.
+                  routePoints = [];
                 }
 
-                // Road Polyline Casing / Border for street network contrast
                 final routeColor = isSelected
                     ? MapMarkerBuilder.selectedColor
                     : const Color(0xFF2563EB);
@@ -845,7 +840,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
                   'ambulance_${driver.employeeId}',
                 );
 
-                // High-visibility Road Navigation Route
                 final roadLine = Polyline(
                   points: routePoints,
                   strokeWidth: isSelected ? 6 : 4.5,
@@ -858,7 +852,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
               }
             }
 
-            // 3. Active Emergency Markers
             if (_activeFilter != 'available' || selectedIncidentId != null) {
               for (final req in activeRequests.where(
                 (r) =>
@@ -965,7 +958,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
                 );
               }
             }
-            // Paint the focused pair and route last, above the rest of the fleet.
             markers.addAll(highlightedMarkers);
             polylines.addAll(highlightedPolylines);
 
@@ -977,7 +969,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
                   markers: markers,
                   polylines: polylines,
                   polylineMarkerKeys: polylineMarkerKeys,
-                  // Keep the selected pin above the bottom detail sheet.
                   focusOffset:
                       _selectedAmbulance != null || _selectedRequest != null
                       ? const Offset(0, -145)
@@ -985,7 +976,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
                   height: 560,
                 ),
 
-                // Top Control & Filter Header Pill
                 Positioned(
                   top: 14,
                   left: 14,
@@ -1099,10 +1089,8 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
                   ),
                 ),
 
-                // Quick Fly-To Selector Popup below top header
                 if (_showQuickList) _buildQuickPopup(activeRequests, drivers),
 
-                // Selected Ambulance Floating Telemetry Card
                 if (_selectedAmbulance != null)
                   Positioned(
                     bottom: 16,
@@ -1114,7 +1102,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
                     ),
                   ),
 
-                // Selected Incident Floating Card
                 if (_selectedRequest != null)
                   Positioned(
                     bottom: 16,
@@ -1864,7 +1851,6 @@ class _AdminDispatchMapViewState extends State<AdminDispatchMapView> {
                 ],
               ),
               const SizedBox(height: 12),
-              // Telemetry Row
               Row(
                 children: [
                   _buildTelemetryStat(

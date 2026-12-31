@@ -1,20 +1,13 @@
-/// Where donors send money. Edit this file to change or add accounts.
-///
-/// Only details printed on the account's own QR card are shown in the app
-/// (holder name and the masked number), never the full mobile number.
 class PaymentAccount {
   final String id;
-  final String provider; // shown to donors, e.g. "easypaisa"
+  final String provider;
   final String holderName;
 
-  /// Who the donation is for, shown as "Money goes to". The holder name is
-  /// always shown under it, because that is the name easypaisa displays.
   final String recipientLabel;
   final String maskedNumber;
   final String qrAsset;
   final String appName;
 
-  /// Rule for the transaction ID printed on the provider's receipt/SMS.
   final RegExp tidPattern;
   final String tidHint;
 
@@ -30,7 +23,6 @@ class PaymentAccount {
     required this.tidHint,
   });
 
-  /// Strips spaces, dashes and "TID:" so "TID: 3912 4455 019" == "39124455019".
   static String normalizeTid(String raw) => raw
       .toUpperCase()
       .replaceAll(RegExp(r'^\s*(TID|TRX|TXN|ID)\s*[:#]?\s*'), '')
@@ -52,7 +44,6 @@ class PaymentAccount {
 class PaymentAccounts {
   PaymentAccounts._();
 
-  /// The account on the QR card supplied for this project.
   static final easypaisa = PaymentAccount(
     id: 'easypaisa',
     provider: 'easypaisa',
@@ -68,7 +59,6 @@ class PaymentAccounts {
 
   static final all = [easypaisa];
 
-  /// Smallest and largest amount accepted in the app (PKR).
   static const minAmount = 10.0;
   static const maxAmount = 1000000.0;
 }

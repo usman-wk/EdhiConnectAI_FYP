@@ -1,0 +1,1047 @@
+\chapter{Requirement Analysis}\label{ch:req}
+
+This chapter presents the Software Requirements Specification (SRS) of EdhiConnect AI in accordance with IEEE 29148 \cite{iso29148}. It defines the user classes and characteristics, the system use case diagram, the screen- and workflow-based requirement identifying technique, functional requirements with business rules, detailed use cases (\texttt{UC-01} through \texttt{UC-34}), analysis-level system sequence diagram placeholders, measurable non-functional requirements, and external interface requirements.
+
+\section{User Classes and Characteristics}\label{sec:userclasses}
+
+\begin{guide}
+Identify the different groups (classes) of users who will use the system and
+describe the characteristics that matter for the design: what they do, how
+often they use the system, their technical skill and the devices they use.
+A worked example is given in Part~A of the \guidebook.
+\end{guide}
+
+EdhiConnect AI serves three distinct operational user classes, each routed to a dedicated role-based interface after authentication (\texttt{user}, \texttt{employee}, and \texttt{admin}). External cloud and geographic APIs act as supporting system actors rather than user classes. \tabref{tab:user-classes} summarizes the responsibilities, usage frequency, skill expectations, and target devices of each user class.
+
+\begin{table}[H]
+  \centering
+  \caption{User classes and characteristics}
+  \label{tab:user-classes}
+  \begin{tabular}{|L{2.8cm}|L{4.4cm}|L{2.5cm}|L{2.2cm}|L{2.2cm}|}
+    \hline
+    \textbf{User class} & \textbf{Description} & \textbf{Frequency of use} & \textbf{Technical skill} & \textbf{Devices} \\ \hline
+    Citizen (\texttt{user}) & Public user who registers with CNIC or phone, submits emergency requests, tracks ambulances, makes donations, registers or searches the blood bank, reports missing persons, and queries the chatbot. & On-demand during emergencies and periodic welfare participation & Basic smartphone or web browsing skills & Android smartphone or modern web browser \\ \hline
+    Ambulance Driver / Employee (\texttt{employee}) & Field staff member linked to an operational ambulance unit by HQ who receives 60-second dispatch offers, views patient coordinates, and updates mission progression to completion. & Daily operational shifts when marked available & Basic mobile navigation and form operation & Android smartphone or web browser \\ \hline
+    HQ Administrator (\texttt{admin}) & Provisioned operations coordinator who manages the dispatch queue, reviews triage/fraud alerts, creates ambulances, links drivers, verifies donations, moderates missing-person reports, and administers users. & Continuous operational monitoring & Moderate computer and web dashboard proficiency & Desktop/laptop web browser or tablet \\ \hline
+  \end{tabular}
+\end{table}
+
+\section{Use Case Diagram(s)}\label{sec:usecase}
+
+\begin{guide}
+Draw the use case diagram(s) of the system using UML notation: actors outside
+the system boundary (primary actors on the left, secondary actors on the right),
+use cases inside it, and association, \guillemotleft
+include\guillemotright, \guillemotleft extend\guillemotright{} and
+generalization relationships where needed. Then describe each actor and use
+case in text. See the example use case diagram and its notation guide in Part~A of
+the \guidebook.
+\end{guide}
+
+\figref{fig:usecase} illustrates the primary actors (\textbf{User / Citizen}, \textbf{Admin}, and \textbf{Employee / Driver}) and their interactions with the EdhiConnect AI system boundary following UML notation \cite{omgUml2017}. The \textbf{User} interacts with account registration, login, profile management, emergency request management (including requesting help, sharing live location, viewing requests, and cancelling within policy limits), giving feedback, viewing request status, donations (making, viewing, and tracking donations), and blood-donor workflows (donating blood, viewing urgent requests, and responding). The \textbf{Admin} oversees login, dashboard overview, user management, Edhi center management, driver management, donation verification, blood-donor management, all-request coordination (assigning, approving, and declining requests), and report generation. The \textbf{Employee} logs in, checks assigned requests, updates request and task statuses, and manages field tasks.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=11.5cm,keepaspectratio]{use-case-diagram}
+  \caption{Use Case Diagram of EdhiConnect AI}
+  \label{fig:usecase}
+\end{figure}
+
+\section{Requirement Identifying Technique}\label{sec:mockup}
+
+\begin{guide}
+In this template, functional requirements are identified using
+\textbf{mockup-based requirement analysis}. Record all requirements in the
+format of \tabref{tab:frformat} (\secref{sec:fr}).
+\end{guide}
+
+The functional requirements of EdhiConnect AI were identified through iterative \textbf{mockup- and screen-based requirement analysis} across the Citizen, Driver, and Admin HQ portals, refined through supervisor reviews across development increments. Core humanitarian workflows---identity authentication, emergency dispatch and tracking, fleet/driver coordination, donations, blood bank, missing persons, and quick-help AI guidance---were decomposed into discrete portal screens (\texttt{M1}--\texttt{M14}). Interactive controls (forms, map pins, QR cards, status buttons, filters) on each screen were mapped to testable functional requirements and business rules. \tabref{tab:mockups} lists the analyzed screens and the requirements derived from them.
+
+\begin{longtable}{|L{1.4cm}|L{3.5cm}|L{6.2cm}|L{2.9cm}|}
+  \caption{Screens and functional requirements derived from them}
+  \label{tab:mockups} \\ \hline
+  \textbf{ID} & \textbf{Screen} & \textbf{Main UI elements} & \textbf{Derived requirements} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{ID} & \textbf{Screen} & \textbf{Main UI elements} & \textbf{Derived requirements} \\ \hline
+  \endhead
+  M1 & Login Screen & CNIC/Phone toggle, identifier input, password field, Sign In button, Register link & FR-1, FR-2 \\ \hline
+  M2 & Registration Screen & Role selector (Citizen/Driver), name, CNIC, phone, address, password, Submit button & FR-1 \\ \hline
+  M3 & Citizen Home Screen & Live location display, SOS/Emergency button, active request cards, service shortcuts & FR-3, FR-4, FR-15 \\ \hline
+  M4 & Patient Location Picker & Interactive OpenStreetMap canvas, draggable center pin, reverse-geocoded address, Confirm pin & FR-3, FR-4 \\ \hline
+  M5 & Request Tracking Screen & Status stepper, live OSRM ambulance map, 60 s Cancel button, Confirm Completion button & FR-4, FR-5, FR-14 \\ \hline
+  M6 & Donations Screen & Type tabs (Money, Ration, Clothing), campaign selector, EasyPaisa QR card, TID input, photo picker, history & FR-6, FR-7 \\ \hline
+  M7 & Blood Bank Screen & Requests, Donate, and Donors tabs; blood-group and city filters; urgent need form; call action & FR-8 \\ \hline
+  M8 & Missing Persons Screen & Bulletin search/filters, report form (age, gender, last-seen, photo), Found/Reunited toggle & FR-9 \\ \hline
+  M9 & Quick Help \& AI Chatbot & First-aid topics, SOS contacts, Edhi centers search, trilingual chat box with quick chips & FR-10 \\ \hline
+  M10 & Driver Dashboard & Duty toggle, linked vehicle card, 60 s \texttt{IncomingOfferCard} (Accept/Decline), mission navigation & FR-13, FR-14 \\ \hline
+  M11 & Admin Dispatch \& Map & Priority queue, triage/fraud flags, manual/auto dispatch buttons, live route playback controls & FR-11, FR-14 \\ \hline
+  M12 & Admin Fleet \& Drivers & Ambulance inventory list, Registered Drivers panel, Create \& Assign dialog with parking map & FR-12 \\ \hline
+  M13 & Admin Welfare Panels & Donation TID verification/rejection, Missing Persons photo viewer, Blood Bank overview & FR-6, FR-8, FR-9 \\ \hline
+  M14 & Admin Users \& Database & User ban/unban/active toggles, Add User dialog, 19-collection JSON inspector, Audit logs & FR-16 \\ \hline
+\end{longtable}
+
+\section{Functional Requirements}\label{sec:fr}
+
+\begin{guide}
+Write each functional requirement at the \emph{feature} level, with a unique identifier,
+a clear testable statement, mockup reference, and optional business rule.
+\end{guide}
+
+\tabref{tab:frformat} summarizes the functional requirements of EdhiConnect AI across all three portals together with their governing business rules. In addition, detailed structured requirement cards carried forward from the initial specification---covering Emergency Request Management (\tabref{tab:fr-erm-01} and \tabref{tab:fr-erm-02}), Donation and Blood Donor Portals (\tabref{tab:fr-don-01} and \tabref{tab:fr-bld-01}), Central Administration (\tabref{tab:fr-adm-01}), and Field Execution (\tabref{tab:fr-emp-01})---are provided below.
+
+\begin{longtable}{|L{3.2cm}|L{6.3cm}|L{4.6cm}|}
+  \caption{Functional requirements summary}
+  \label{tab:frformat} \\ \hline
+  \textbf{Feature (mockup, UI element)} & \textbf{Functional requirement (ID: statement)} & \textbf{Business rule} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{Feature (mockup, UI element)} & \textbf{Functional requirement (ID: statement)} & \textbf{Business rule} \\ \hline
+  \endhead
+  User Registration (M2, Role \& form) & FR-1: The system shall register Citizen or Driver accounts with name, CNIC, phone, address, and password. & CNIC (13 digits) and normalized Pakistani mobile number must be unique; password $\geq 8$ chars; public Admin signup is blocked. \\ \hline
+  Dual-Identifier Login (M1, CNIC/Phone toggle) & FR-2: The system shall authenticate users via CNIC or phone with password and route them to their role portal. & Only active accounts (\texttt{isActive = true}) may access portals; aliases map to one Firebase UID. \\ \hline
+  Location & Map Selection (M3--M4, Pin & GPS) & FR-3: The system shall capture device GPS or user-confirmed map-pin coordinates with reverse-geocoded addresses. & Coordinates must fall within valid geographic bounds before incident or staging submission. \\ \hline
+  Emergency Submission & Triage (M3--M4, SOS form) & FR-4: The system shall submit categorized emergencies and attach priority, duplicate, and fraud-risk assessments. & Banned users (3 cancellations in 24 h or manual admin ban) are blocked from new emergency submissions. \\ \hline
+  Emergency Cancellation (M5, Cancel button) & FR-5: The system shall allow owners to cancel an active emergency request within 60 seconds of creation. & Driver assignment does not reset the 60 s timer; 3 cancellations within 24 hours trigger an automatic 24-hour ban. \\ \hline
+  Donations & QR Payments (M6, Donate form) & FR-6: The system shall record monetary, ration, and clothing donations with optional campaign and EasyPaisa QR guidance. & Every monetary TID is normalized and locked uniquely in \texttt{payment\_refs} to prevent duplicate claims. \\ \hline
+  Photo Attachment Pipeline (M6, M8, Photo picker) & FR-7: The system shall validate, resize, strip metadata, and store optional PNG previews for donations and missing persons. & Source files $\leq 5$ MB (JPEG/PNG/WebP) are re-encoded to PNG $\leq 256$ KiB in \texttt{photo\_attachments}. \\ \hline
+  Blood Bank Coordination (M7, Tabs \& filters) & FR-8: The system shall allow donor registration, blood-group/city filtering, and urgent blood-need posting. & Blood groups are restricted to valid ABO/Rh types (\texttt{A+}--\texttt{O-}); units needed must be positive. \\ \hline
+  Missing Persons Bulletin (M8, M13, Report & filters) & FR-9: The system shall publish missing-person reports with last-seen details and optional images, and support status updates. & Initial status must be \texttt{Searching}; owners may transition to \texttt{Found} or \texttt{Reunited}. \\ \hline
+  Quick Help & Trilingual Chatbot (M9, Help & chat) & FR-10: The system shall provide first-aid guides, SOS contacts, Edhi center search, and trilingual app/database guidance. & Chatbot answers in English, Roman Urdu, or Urdu using verified app workflows and read-only records only. \\ \hline
+  HQ Triage & Dispatch (M11, Dispatch queue) & FR-11: The system shall allow HQ to review queued emergencies and dispatch available ambulances transactionally. & High fraud-risk incidents require manual review before automated dispatch; one unit serves at most one active request. \\ \hline
+  Fleet & Driver Linking (M12, Fleet & drivers) & FR-12: The system shall allow HQ to create ambulances with road-snapped pins and assign registered drivers. & Each driver UID holds at most one \texttt{driver\_links} claim; busy units cannot be reassigned mid-mission. \\ \hline
+  60-Second Driver Offers (M10, Offer card) & FR-13: The system shall send 60-second dispatch offers to eligible linked drivers with Accept/Decline handling. & Offers expire after 60 s; two consecutive missed offers automatically set the unit \texttt{offline}. \\ \hline
+  Shared Tracking, Arrival & Completion (M5, M10, M11) & FR-14: The system shall synchronize road-route progress across portals, reconcile arrival, and release completed units atomically. & Arrival commits $\geq 5$ s after route duration ends; completion requires \texttt{Arrived} status and releases the unit atomically. \\ \hline
+  Notifications & Feedback (M3, Bell & feedback) & FR-15: The system shall deliver mission/status notifications and allow citizens to submit service feedback. & Notifications are scoped to target users or global announcements. \\ \hline
+  Admin Governance & Database Tools (M13--M14) & FR-16: The system shall allow HQ to verify donations, manage user bans/profiles, inspect 19 collections, and review audit logs. & Admins cannot delete their own active profile or remove their own admin access. \\ \hline
+\end{longtable}
+
+\begin{table}[H]
+  \centering
+  \caption{Functional Requirement FR-ERM-01}
+  \label{tab:fr-erm-01}
+  \begin{tabular}{|L{3.5cm}|L{10.5cm}|}
+    \hline
+    \textbf{Field} & \textbf{Description} \\ \hline
+    Identifier & FR-ERM-01 \\ \hline
+    Title & Request Emergency Help \\ \hline
+    Requirement & When a registered User triggers an emergency request, the system shall allow them to select the type of emergency, enter details/location, and submit an active emergency ticket. \\ \hline
+    Source & Use Case Diagram (``Emergency Request Management'' $\rightarrow$ includes ``Request Emergency Help'') \\ \hline
+    Rationale & Provides a direct mechanism for users in distress to report crises and request immediate aid from the Edhi Foundation. \\ \hline
+    Business Rule & The system must immediately route all submitted emergency requests to the Admin dispatch queue with a ``Pending'' status. \\ \hline
+    Dependencies & FR-USR-02 (User Login) \\ \hline
+    Priority & High \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Functional Requirement FR-ERM-02}
+  \label{tab:fr-erm-02}
+  \begin{tabular}{|L{3.5cm}|L{10.5cm}|}
+    \hline
+    \textbf{Field} & \textbf{Description} \\ \hline
+    Identifier & FR-ERM-02 \\ \hline
+    Title & Emergency Request Cancellation \\ \hline
+    Requirement & The User shall be able to cancel an emergency request within the eligible cancellation policy window before mission completion. \\ \hline
+    Source & Use Case Diagram (``Emergency Request Management'' $\rightarrow$ includes ``Cancel Request'') \\ \hline
+    Rationale & Prevents the waste of emergency response resources in case of false alarms or resolved issues while deterring misuse. \\ \hline
+    Business Rule & Cancellation is permitted within 60 seconds of original submission; three cancellations within 24 hours impose a 24-hour request ban. \\ \hline
+    Dependencies & FR-ERM-01 \\ \hline
+    Priority & Medium \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Functional Requirement FR-DON-01}
+  \label{tab:fr-don-01}
+  \begin{tabular}{|L{3.5cm}|L{10.5cm}|}
+    \hline
+    \textbf{Field} & \textbf{Description} \\ \hline
+    Identifier & FR-DON-01 \\ \hline
+    Title & Make Donation and Track Progress \\ \hline
+    Requirement & The User shall be able to make a donation (monetary or material) and track the status of their donation through the application dashboard. \\ \hline
+    Source & Use Case Diagram (``Donation'' $\rightarrow$ includes ``Make Donation'', ``View Donation'', ``Track Donation'') \\ \hline
+    Rationale & Enhances transparency and trust, encouraging users to contribute to Edhi Foundation's causes. \\ \hline
+    Business Rule & Every monetary donation must carry a normalized unique Transaction ID (\texttt{payment\_refs} lock) and enter HQ verification status. \\ \hline
+    Dependencies & FR-USR-02 (User Login) \\ \hline
+    Priority & High \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Functional Requirement FR-BLD-01}
+  \label{tab:fr-bld-01}
+  \begin{tabular}{|L{3.5cm}|L{10.5cm}|}
+    \hline
+    \textbf{Field} & \textbf{Description} \\ \hline
+    Identifier & FR-BLD-01 \\ \hline
+    Title & Blood Donation Request Response \\ \hline
+    Requirement & A registered Blood Donor shall be able to view urgent blood requests and respond to confirm availability. \\ \hline
+    Source & Use Case Diagram (``Blood Donor'' $\rightarrow$ includes ``Donate Blood'', ``View Request'', ``Respond to Request'') \\ \hline
+    Rationale & Fast-tracks coordination between blood seekers and voluntary donors in critical situations. \\ \hline
+    Business Rule & Only valid ABO/Rh blood groups (\texttt{A+} through \texttt{O-}) and positive unit counts are accepted. \\ \hline
+    Dependencies & FR-USR-02 \\ \hline
+    Priority & High \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Functional Requirement FR-ADM-01}
+  \label{tab:fr-adm-01}
+  \begin{tabular}{|L{3.5cm}|L{10.5cm}|}
+    \hline
+    \textbf{Field} & \textbf{Description} \\ \hline
+    Identifier & FR-ADM-01 \\ \hline
+    Title & Manage and Assign Emergency Requests \\ \hline
+    Requirement & The Admin shall be able to view all incoming requests and assign them to active Employees or Drivers. \\ \hline
+    Source & Use Case Diagram (``Admin'' $\rightarrow$ ``Manage All Requests'' $\rightarrow$ includes ``Assign Requests'', ``Approve Requests'', ``Decline Request'') \\ \hline
+    Rationale & Centralizes control so dispatchers can allocate the nearest available asset to an emergency. \\ \hline
+    Business Rule & Assignment reserves the incident and selected available ambulance atomically inside a Firestore transaction. \\ \hline
+    Dependencies & FR-ERM-01 \\ \hline
+    Priority & High \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Functional Requirement FR-EMP-01}
+  \label{tab:fr-emp-01}
+  \begin{tabular}{|L{3.5cm}|L{10.5cm}|}
+    \hline
+    \textbf{Field} & \textbf{Description} \\ \hline
+    Identifier & FR-EMP-01 \\ \hline
+    Title & Request Status and Task Updates \\ \hline
+    Requirement & The Employee shall be able to view assigned requests and update their dispatch/task status (e.g., ``InProgress'', ``Arrived'', ``Completed''). \\ \hline
+    Source & Use Case Diagram (``Employee'' $\rightarrow$ ``Check Assigned Request'', ``Update Request Status'', ``Update Task Status'') \\ \hline
+    Rationale & Keeps both the central Admin and the distressed User updated in real time on progress. \\ \hline
+    Business Rule & Every status update logs a server timestamp and releases the linked ambulance atomically upon completion. \\ \hline
+    Dependencies & FR-ADM-01 \\ \hline
+    Priority & High \\ \hline
+  \end{tabular}
+\end{table}
+
+\section{Detailed Use Case}\label{sec:detaileduc}
+
+\begin{guide}
+Write a fully dressed use case for each \emph{main} (non-trivial) use case.
+\end{guide}
+
+The detailed use cases of EdhiConnect AI (\texttt{UC-01} through \texttt{UC-34}) provide a complete specification of how Citizen Users, Administrators, and Ambulance Drivers/Employees interact with the platform, as presented in \tabref{tab:uc01} through \tabref{tab:uc34}.
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-01: Register} \label{tab:uc01} \\ \hline
+  \textbf{Use Case ID} & UC-01 \\ \hline
+  \textbf{Use Case Name} & Register \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication, AI Module (if applicable) \\ \hline
+  \textbf{Stakeholders \& Interests} & Actors require successful completion of the register process. \\ \hline
+  \textbf{Preconditions} & Actor is not yet registered and system is available. \\ \hline
+  \textbf{Trigger} & Actor selects Register. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates Register.\newline 2. System validates input (name, CNIC, phone, password).\newline 3. System creates Firebase Auth identity and atomic profile/alias records.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Invalid input, duplicate CNIC/phone, or missing data prompts correction. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error and rolls back partial registration safely. \\ \hline
+  \textbf{Postconditions} & New Citizen or Driver account is created and stored. \\ \hline
+  \textbf{Business Rules} & Access controlled according to user role; public Admin registration is denied. \\ \hline
+  \textbf{Special Requirements} & Responsive interface, secure communication, fast response. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-02: Login (User)} \label{tab:uc02} \\ \hline
+  \textbf{Use Case ID} & UC-02 \\ \hline
+  \textbf{Use Case Name} & Login (User) \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Actors require secure authentication into the Citizen portal. \\ \hline
+  \textbf{Preconditions} & Actor account is registered and active. \\ \hline
+  \textbf{Trigger} & Actor enters CNIC or phone with password and selects Login. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates Login (User).\newline 2. System resolves identifier alias and validates credentials.\newline 3. System loads private profile.\newline 4. System routes user to the Citizen dashboard. \\ \hline
+  \textbf{Alternative Flows} & Invalid credentials or disabled account prompts error message. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error and denies access safely. \\ \hline
+  \textbf{Postconditions} & Authenticated session established for the Citizen user. \\ \hline
+  \textbf{Business Rules} & Access controlled according to user role and active status. \\ \hline
+  \textbf{Special Requirements} & Responsive interface, secure communication, fast response. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-03: Manage Profile} \label{tab:uc03} \\ \hline
+  \textbf{Use Case ID} & UC-03 \\ \hline
+  \textbf{Use Case Name} & Manage Profile \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Actors require accurate personal profile and preference updates. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Actor selects Manage Profile. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates Manage Profile.\newline 2. System validates updated name, address, or preferences.\newline 3. System processes update.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Invalid input or missing data prompts correction. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error and operation is cancelled safely. \\ \hline
+  \textbf{Postconditions} & Permitted profile fields updated successfully. \\ \hline
+  \textbf{Business Rules} & Users cannot modify their own role or administrative flags. \\ \hline
+  \textbf{Special Requirements} & Responsive interface, secure communication, fast response. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-04: Request Emergency Help} \label{tab:uc04} \\ \hline
+  \textbf{Use Case ID} & UC-04 \\ \hline
+  \textbf{Use Case Name} & Request Emergency Help \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication, AI Module (\texttt{AITriageService}) \\ \hline
+  \textbf{Stakeholders \& Interests} & Citizen needs rapid ambulance dispatch; HQ needs triaged incident data. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated, not banned, and system is available. \\ \hline
+  \textbf{Trigger} & Actor selects Request Emergency Help. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor selects category, confirms patient pin, and describes incident.\newline 2. System validates input and runs triage, duplicate, and fraud checks.\newline 3. System saves Pending request to Firestore.\newline 4. Database is updated.\newline 5. System displays confirmation and opens tracking. \\ \hline
+  \textbf{Alternative Flows} & Invalid coordinates, empty fields, or active ban blocks submission with clear feedback. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error and allows retry. \\ \hline
+  \textbf{Postconditions} & Emergency request queued in Firestore with triage metadata. \\ \hline
+  \textbf{Business Rules} & Requests start in Pending status with server timestamp. \\ \hline
+  \textbf{Special Requirements} & Responsive interface, secure communication, $< 2$ s latency. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-05: Live Location} \label{tab:uc05} \\ \hline
+  \textbf{Use Case ID} & UC-05 \\ \hline
+  \textbf{Use Case Name} & Live Location \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Location Service, Nominatim, OpenStreetMap \\ \hline
+  \textbf{Stakeholders \& Interests} & Actors require accurate patient coordinates and readable address. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and location permissions or map picker are available. \\ \hline
+  \textbf{Trigger} & Actor selects Live Location or opens the map pin picker. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates Live Location.\newline 2. System acquires GPS position or map pin coordinates.\newline 3. System resolves readable address via Nominatim.\newline 4. Selected point is confirmed on the map. \\ \hline
+  \textbf{Alternative Flows} & Denied GPS permission prompts manual pin placement on the map. \\ \hline
+  \textbf{Exception Flows} & Geocoding timeout retains coordinates with fallback label. \\ \hline
+  \textbf{Postconditions} & Confirmed latitude, longitude, and address ready for submission. \\ \hline
+  \textbf{Business Rules} & Coordinates must be finite and within valid geographic bounds. \\ \hline
+  \textbf{Special Requirements} & Responsive map rendering, clear pin feedback. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-06: Emergency Request Management} \label{tab:uc06} \\ \hline
+  \textbf{Use Case ID} & UC-06 \\ \hline
+  \textbf{Use Case Name} & Emergency Request Management \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication, AI Module \\ \hline
+  \textbf{Stakeholders \& Interests} & Citizen manages submission, tracking, and cancellation of emergencies. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Actor opens Emergency Request Management. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates Emergency Request Management.\newline 2. System displays active requests and request submission options.\newline 3. Actor submits, views, or cancels an eligible request.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Invalid input or expired cancellation window prompts notice. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error and operation is cancelled safely. \\ \hline
+  \textbf{Postconditions} & Requested operation completed successfully. \\ \hline
+  \textbf{Business Rules} & Access controlled according to request ownership. \\ \hline
+  \textbf{Special Requirements} & Responsive interface, secure communication, fast response. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-07: View Request} \label{tab:uc07} \\ \hline
+  \textbf{Use Case ID} & UC-07 \\ \hline
+  \textbf{Use Case Name} & View Request \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Citizen needs full details of their submitted emergency request. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and has submitted at least one request. \\ \hline
+  \textbf{Trigger} & Actor selects View Request. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates View Request.\newline 2. System queries requests owned by the user.\newline 3. System renders category, location, priority, and status.\newline 4. Live updates stream automatically. \\ \hline
+  \textbf{Alternative Flows} & No requests found displays empty state. \\ \hline
+  \textbf{Exception Flows} & Connection failure displays error message safely. \\ \hline
+  \textbf{Postconditions} & User views accurate request details. \\ \hline
+  \textbf{Business Rules} & Citizens may read only their own emergency requests. \\ \hline
+  \textbf{Special Requirements} & Responsive interface, real-time snapshot updates. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-08: Cancel Request} \label{tab:uc08} \\ \hline
+  \textbf{Use Case ID} & UC-08 \\ \hline
+  \textbf{Use Case Name} & Cancel Request \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Citizen cancels accidental/resolved request; HQ reclaims unit. \\ \hline
+  \textbf{Preconditions} & Actor owns an open request created within the last 60 seconds. \\ \hline
+  \textbf{Trigger} & Actor selects Cancel Request. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates Cancel Request.\newline 2. System verifies 60 s eligibility against server creation time.\newline 3. Transaction updates request to Cancelled, increments \texttt{emergency\_usage}, releases assigned unit, and stops route.\newline 4. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Expired 60 s window disables cancellation; third cancellation in 24 h imposes 24 h ban. \\ \hline
+  \textbf{Exception Flows} & Server/database failure aborts transaction without partial unit release. \\ \hline
+  \textbf{Postconditions} & Request marked Cancelled and ambulance unit freed if assigned. \\ \hline
+  \textbf{Business Rules} & Driver assignment does not restart the 60 s eligibility timer. \\ \hline
+  \textbf{Special Requirements} & Atomic multi-document transaction enforced by Firestore rules. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-09: Give Feedback} \label{tab:uc09} \\ \hline
+  \textbf{Use Case ID} & UC-09 \\ \hline
+  \textbf{Use Case Name} & Give Feedback \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Actors submit service quality ratings and comments. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Actor selects Give Feedback. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates Give Feedback.\newline 2. Actor enters rating and comments.\newline 3. System validates input.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Invalid input or missing rating prompts correction. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error and operation is cancelled safely. \\ \hline
+  \textbf{Postconditions} & Feedback record stored successfully. \\ \hline
+  \textbf{Business Rules} & Feedback is linked to the authenticated user's UID. \\ \hline
+  \textbf{Special Requirements} & Responsive interface, fast response. \\ \hline
+  \textbf{Priority} & Medium \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-10: View Request Status} \label{tab:uc10} \\ \hline
+  \textbf{Use Case ID} & UC-10 \\ \hline
+  \textbf{Use Case Name} & View Request Status \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication, RoutePlayback \\ \hline
+  \textbf{Stakeholders \& Interests} & Citizen monitors ambulance dispatch, road position, and arrival. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and has an emergency request. \\ \hline
+  \textbf{Trigger} & Actor selects View Request Status. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor opens request tracking screen.\newline 2. System subscribes to request, unit, and shared route documents.\newline 3. System renders progress stepper and ambulance position along OSRM geometry.\newline 4. Arrival and completion controls update live. \\ \hline
+  \textbf{Alternative Flows} & Unassigned request displays waiting queue state. \\ \hline
+  \textbf{Exception Flows} & Offline fallback preserves last known snapshot until reconnected. \\ \hline
+  \textbf{Postconditions} & Live mission state displayed accurately. \\ \hline
+  \textbf{Business Rules} & Only request owner, assigned driver, and HQ may view mission details. \\ \hline
+  \textbf{Special Requirements} & Smooth real-time map updates synchronized across portals. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-11: Donation} \label{tab:uc11} \\ \hline
+  \textbf{Use Case ID} & UC-11 \\ \hline
+  \textbf{Use Case Name} & Donation \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Citizens contribute and monitor monetary or material welfare donations. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Actor opens the Donations portal. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor opens Donation module.\newline 2. System displays donation options (Money, Ration, Clothing) and history.\newline 3. Actor proceeds to submit or track a donation.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Invalid input or missing data prompts correction. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Requested donation operation completed successfully. \\ \hline
+  \textbf{Business Rules} & Donations are visible only to the donor and HQ administrators. \\ \hline
+  \textbf{Special Requirements} & Responsive interface, secure communication. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-12: Make Donation} \label{tab:uc12} \\ \hline
+  \textbf{Use Case ID} & UC-12 \\ \hline
+  \textbf{Use Case Name} & Make Donation \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication, PhotoCodec \\ \hline
+  \textbf{Stakeholders \& Interests} & Donor submits monetary or material aid; HQ receives verifiable record. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Actor selects Make Donation. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor chooses Money, Ration, or Clothing and optional campaign.\newline 2. For Money, actor scans EasyPaisa QR and enters normalized TID; for material, enters item/pickup notes and optional photo.\newline 3. System validates input, compresses photo ($\leq 256$ KiB), and locks TID atomically.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Duplicate TID or invalid amount is rejected with an explanatory message. \\ \hline
+  \textbf{Exception Flows} & Server/database failure cancels write without orphan attachment. \\ \hline
+  \textbf{Postconditions} & Donation record saved in Pending / AwaitingVerification state. \\ \hline
+  \textbf{Business Rules} & Each monetary TID can be claimed only once across the system. \\ \hline
+  \textbf{Special Requirements} & Bounded PNG encoding, atomic TID lock. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-13: View Donation} \label{tab:uc13} \\ \hline
+  \textbf{Use Case ID} & UC-13 \\ \hline
+  \textbf{Use Case Name} & View Donation \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Donor reviews submitted donation records and uploaded photos. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and has donation history. \\ \hline
+  \textbf{Trigger} & Actor selects View Donation. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates View Donation.\newline 2. System retrieves owner-scoped donation documents.\newline 3. System displays donation type, amount/notes, campaign, and TID.\newline 4. Stored photo previews are loaded when present. \\ \hline
+  \textbf{Alternative Flows} & No donations shows an empty history state. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & User inspects donation records accurately. \\ \hline
+  \textbf{Business Rules} & Donation photos and records are private to owner and HQ. \\ \hline
+  \textbf{Special Requirements} & Responsive layout, secure attachment fetch. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-14: Track Donation} \label{tab:uc14} \\ \hline
+  \textbf{Use Case ID} & UC-14 \\ \hline
+  \textbf{Use Case Name} & Track Donation \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Donor monitors HQ verification or rejection reason. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and has submitted a donation. \\ \hline
+  \textbf{Trigger} & Actor selects Track Donation in My History. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor initiates Track Donation.\newline 2. System displays current payment/review status (\texttt{AwaitingVerification}, \texttt{Verified}, \texttt{Rejected}).\newline 3. Any admin review note is shown.\newline 4. Status updates reflect live. \\ \hline
+  \textbf{Alternative Flows} & Rejected donation shows HQ's explicit rejection reason. \\ \hline
+  \textbf{Exception Flows} & Connection failure prompts retry safely. \\ \hline
+  \textbf{Postconditions} & Current verification status displayed to donor. \\ \hline
+  \textbf{Business Rules} & Only HQ administrators may transition verification status. \\ \hline
+  \textbf{Special Requirements} & Real-time snapshot sync. \\ \hline
+  \textbf{Priority} & Medium \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-15: Blood Donor} \label{tab:uc15} \\ \hline
+  \textbf{Use Case ID} & UC-15 \\ \hline
+  \textbf{Use Case Name} & Blood Donor \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Citizens register donor availability and search matching blood groups. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Actor selects Blood Donor / Blood Bank. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor opens Blood Bank.\newline 2. System loads Requests, Donate, and Donors tabs.\newline 3. Actor filters by blood group and city or registers availability.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Invalid group or empty filter returns clean empty result. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Blood bank records queried or updated successfully. \\ \hline
+  \textbf{Business Rules} & Only valid ABO/Rh blood groups are accepted. \\ \hline
+  \textbf{Special Requirements} & Fast group/city filtering. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-16: Donate Blood} \label{tab:uc16} \\ \hline
+  \textbf{Use Case ID} & UC-16 \\ \hline
+  \textbf{Use Case Name} & Donate Blood \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Voluntary donor publishes group, city, and availability. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Actor selects Donate Blood tab. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor selects blood group, city, phone, and availability.\newline 2. System validates input.\newline 3. System writes \texttt{blood\_donors} record.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Missing required fields prompt user correction. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Donor profile listed in active Blood Bank directory. \\ \hline
+  \textbf{Business Rules} & Donors manage their own availability status. \\ \hline
+  \textbf{Special Requirements} & Responsive form, valid city picker. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-17: Respond to Request} \label{tab:uc17} \\ \hline
+  \textbf{Use Case ID} & UC-17 \\ \hline
+  \textbf{Use Case Name} & Respond to Request \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & User (Registered Blood Donor) \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Donor responds to urgent blood needs; requester receives timely contact. \\ \hline
+  \textbf{Preconditions} & Actor is authenticated and urgent blood need is active. \\ \hline
+  \textbf{Trigger} & Actor selects Respond to Request on an urgent blood need. \\ \hline
+  \textbf{Main Success Scenario} & 1. Actor views urgent blood requests.\newline 2. Actor selects matching request and initiates contact/response.\newline 3. System validates action.\newline 4. Database/activity is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Cancelled or closed blood need disables response. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Donor response or contact action completed. \\ \hline
+  \textbf{Business Rules} & Active users can respond to active urgent needs. \\ \hline
+  \textbf{Special Requirements} & Direct phone/contact launch support. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-18: Login (Admin)} \label{tab:uc18} \\ \hline
+  \textbf{Use Case ID} & UC-18 \\ \hline
+  \textbf{Use Case Name} & Login (Admin) \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ administrator accesses centralized operations console securely. \\ \hline
+  \textbf{Preconditions} & Provisioned admin account exists with \texttt{role = admin} and \texttt{isActive = true}. \\ \hline
+  \textbf{Trigger} & Admin enters staff email and password and selects Login. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin initiates Login.\newline 2. System validates credentials via Firebase Auth.\newline 3. System checks private admin profile.\newline 4. Admin HQ dashboard is displayed. \\ \hline
+  \textbf{Alternative Flows} & Wrong credentials or non-admin profile denies HQ access. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Admin session established. \\ \hline
+  \textbf{Business Rules} & Admin role cannot be self-assigned via public signup. \\ \hline
+  \textbf{Special Requirements} & Strict role verification. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-19: Dashboard Overview} \label{tab:uc19} \\ \hline
+  \textbf{Use Case ID} & UC-19 \\ \hline
+  \textbf{Use Case Name} & Dashboard Overview \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ monitors real-time KPIs, pending alerts, and fleet counts. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Admin opens Dashboard Overview. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin navigates to Dashboard.\newline 2. System streams requests, fleet units, donations, and user alerts.\newline 3. System computes live KPIs (pending, active, completed, available units).\newline 4. Summary cards and dispatch alert banners render live. \\ \hline
+  \textbf{Alternative Flows} & High-cancellation user alerts display quick review prompts. \\ \hline
+  \textbf{Exception Flows} & Stream errors display clear retry status. \\ \hline
+  \textbf{Postconditions} & Operational overview rendered accurately. \\ \hline
+  \textbf{Business Rules} & Restricted to active Admin accounts. \\ \hline
+  \textbf{Special Requirements} & KPI load time $< 3$ s. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-20: Manage Users} \label{tab:uc20} \\ \hline
+  \textbf{Use Case ID} & UC-20 \\ \hline
+  \textbf{Use Case Name} & Manage Users \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ administers citizen/driver accounts, bans, and activations. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Admin selects Manage Users (People). \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin opens People view.\newline 2. System highlights accounts with 3 cancellations.\newline 3. Admin creates user, toggles active/ban state, unbans, or deletes eligible profile.\newline 4. Database and audit log are updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Deleting a user with active emergency or busy unit is blocked safely. \\ \hline
+  \textbf{Exception Flows} & Admin cannot delete their own current profile. \\ \hline
+  \textbf{Postconditions} & User account status updated cleanly. \\ \hline
+  \textbf{Business Rules} & Creating a user uses a secondary Auth instance so Admin remains signed in. \\ \hline
+  \textbf{Special Requirements} & Atomic alias cleanup on user deletion. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-21: Manage Edhi Centers} \label{tab:uc21} \\ \hline
+  \textbf{Use Case ID} & UC-21 \\ \hline
+  \textbf{Use Case Name} & Manage Edhi Centers \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ maintains accurate regional center records and unit groupings. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Admin selects Manage Edhi Centers. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin initiates Manage Edhi Centers.\newline 2. System loads directory and cloud center records.\newline 3. Admin adds or updates center metadata and unit groupings.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Invalid coordinates or missing fields prompt correction. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Edhi center directory updated successfully. \\ \hline
+  \textbf{Business Rules} & Operational fleet totals reflect live \texttt{employees} unit records. \\ \hline
+  \textbf{Special Requirements} & Consistent directory synchronization. \\ \hline
+  \textbf{Priority} & Medium \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-22: Manage Drivers} \label{tab:uc22} \\ \hline
+  \textbf{Use Case ID} & UC-22 \\ \hline
+  \textbf{Use Case Name} & Manage Drivers \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication, OSRM \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ creates ambulance units and links registered drivers safely. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and active driver accounts exist. \\ \hline
+  \textbf{Trigger} & Admin opens Fleet Operations $\rightarrow$ Registered Drivers. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin chooses to create a unit or link an existing unassigned unit.\newline 2. Admin picks map staging pin (snapped to road) and vehicle details.\newline 3. Transaction verifies driver active state, unique \texttt{driver\_links} claim, and unit eligibility.\newline 4. Database is updated atomically.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Busy unit or already-linked driver blocks conflicting assignment. \\ \hline
+  \textbf{Exception Flows} & Server/database failure aborts transaction safely. \\ \hline
+  \textbf{Postconditions} & Driver linked to exactly one operational ambulance unit. \\ \hline
+  \textbf{Business Rules} & One registered driver holds at most one \texttt{driver\_links/\{uid\}} claim. \\ \hline
+  \textbf{Special Requirements} & Road-snapping via OSRM, atomic claim enforcement. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-23: Manage Donations} \label{tab:uc23} \\ \hline
+  \textbf{Use Case ID} & UC-23 \\ \hline
+  \textbf{Use Case Name} & Manage Donations \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ verifies incoming monetary TIDs and material donations. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and donation records exist. \\ \hline
+  \textbf{Trigger} & Admin selects Manage Donations in Welfare. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin reviews donation details, TID, and optional photo.\newline 2. Admin approves/verifies or rejects with an explicit review note.\newline 3. Database is updated.\newline 4. Donor history reflects updated status. \\ \hline
+  \textbf{Alternative Flows} & Invalid TID triggers rejection with reason visible to donor. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Donation verification state updated. \\ \hline
+  \textbf{Business Rules} & Only Admin role may update payment verification status. \\ \hline
+  \textbf{Special Requirements} & Audit trail preserved. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-24: Manage Blood Donor} \label{tab:uc24} \\ \hline
+  \textbf{Use Case ID} & UC-24 \\ \hline
+  \textbf{Use Case Name} & Manage Blood Donor \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ oversees registered blood donors and urgent blood needs. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Admin opens Blood Bank in Welfare. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin views blood donor listings and urgent needs.\newline 2. Admin filters by blood group, city, or availability.\newline 3. Admin coordinates or updates administrative records.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Empty filter returns clean state. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Blood bank records reviewed or updated. \\ \hline
+  \textbf{Business Rules} & Administrative access governed by Firestore rules. \\ \hline
+  \textbf{Special Requirements} & Live snapshot sync. \\ \hline
+  \textbf{Priority} & Medium \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-25: Assign Requests} \label{tab:uc25} \\ \hline
+  \textbf{Use Case ID} & UC-25 \\ \hline
+  \textbf{Use Case Name} & Assign Requests \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication, RouteService \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ assigns an available ambulance to a waiting emergency incident. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated; incident is open and eligible unit is available. \\ \hline
+  \textbf{Trigger} & Admin selects Assign Requests or triggers auto-dispatch. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin selects incident and available ambulance.\newline 2. \texttt{RouteService} computes road polyline from unit to patient.\newline 3. Transaction reads both records, assigns incident, marks unit \texttt{busy}, and writes \texttt{route\_demos}.\newline 4. All three portals reflect assignment live. \\ \hline
+  \textbf{Alternative Flows} & If unit became busy concurrently, transaction aborts cleanly and alerts HQ. \\ \hline
+  \textbf{Exception Flows} & Offline OSRM falls back to interpolated corridor polyline. \\ \hline
+  \textbf{Postconditions} & Incident and ambulance atomically paired. \\ \hline
+  \textbf{Business Rules} & One unit can serve at most one active request. \\ \hline
+  \textbf{Special Requirements} & Atomic transaction preventing double-booking. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-26: Approve Requests} \label{tab:uc26} \\ \hline
+  \textbf{Use Case ID} & UC-26 \\ \hline
+  \textbf{Use Case Name} & Approve Requests \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication, AI Module \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ verifies flagged or high-risk requests before dispatch. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and request is in Pending review. \\ \hline
+  \textbf{Trigger} & Admin selects Approve Requests on a flagged incident. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin inspects triage priority and fraud-risk reasons.\newline 2. Admin verifies and approves request.\newline 3. System transitions status to Approved / eligible for dispatch.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Suspicious prank request is declined instead (\texttt{UC-27}). \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Incident marked verified and eligible for dispatch. \\ \hline
+  \textbf{Business Rules} & High-risk incidents require explicit verification before auto-dispatch. \\ \hline
+  \textbf{Special Requirements} & Explainable fraud reasons displayed clearly. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-27: Decline Requests} \label{tab:uc27} \\ \hline
+  \textbf{Use Case ID} & UC-27 \\ \hline
+  \textbf{Use Case Name} & Decline Requests \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ rejects prank, duplicate, or invalid emergency requests safely. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and target request is open. \\ \hline
+  \textbf{Trigger} & Admin selects Decline / Cancel Request. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin reviews incident and selects Decline/Cancel.\newline 2. System transitions incident to Cancelled and releases any linked unit.\newline 3. Database and audit log updated.\newline 4. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Completed incidents cannot be declined. \\ \hline
+  \textbf{Exception Flows} & Server/database failure cancels safely. \\ \hline
+  \textbf{Postconditions} & Invalid request closed without wasting fleet capacity. \\ \hline
+  \textbf{Business Rules} & Admin override logged in audit events. \\ \hline
+  \textbf{Special Requirements} & Atomic release if unit was attached. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-28: Manage All Requests} \label{tab:uc28} \\ \hline
+  \textbf{Use Case ID} & UC-28 \\ \hline
+  \textbf{Use Case Name} & Manage All Requests \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ maintains full operational control over emergency lifecycle. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Admin opens Dispatch / Requests console. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin views live queue filtered by status and priority.\newline 2. Admin approves, assigns, adjusts route playback, or declines requests.\newline 3. Database is updated.\newline 4. Queue reflects live transitions. \\ \hline
+  \textbf{Alternative Flows} & Empty queue shows idle status. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Request lifecycle managed consistently. \\ \hline
+  \textbf{Business Rules} & Priority ordering surfaces \texttt{Critical P1} first. \\ \hline
+  \textbf{Special Requirements} & Real-time map and queue synchronization. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-29: Generate Report} \label{tab:uc29} \\ \hline
+  \textbf{Use Case ID} & UC-29 \\ \hline
+  \textbf{Use Case Name} & Generate Report \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Admin \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & HQ reviews operational summaries and audit histories. \\ \hline
+  \textbf{Preconditions} & Admin is authenticated and operational records exist. \\ \hline
+  \textbf{Trigger} & Admin selects Reports / Audit view. \\ \hline
+  \textbf{Main Success Scenario} & 1. Admin opens operational reports.\newline 2. System aggregates emergency counts, fleet readiness, donations, and audit events.\newline 3. System displays formatted summary.\newline 4. Admin reviews or exports insights. \\ \hline
+  \textbf{Alternative Flows} & Filtered empty date range displays zero counts. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Operational report generated cleanly. \\ \hline
+  \textbf{Business Rules} & Audit logs are read-only and preserve accountability. \\ \hline
+  \textbf{Special Requirements} & Fast aggregation, clear tabular layout. \\ \hline
+  \textbf{Priority} & Medium \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-30: Login (Employee)} \label{tab:uc30} \\ \hline
+  \textbf{Use Case ID} & UC-30 \\ \hline
+  \textbf{Use Case Name} & Login (Employee) \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Employee (Ambulance Driver) \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Driver authenticates into field mission portal. \\ \hline
+  \textbf{Preconditions} & Driver account is registered and active. \\ \hline
+  \textbf{Trigger} & Employee enters CNIC or phone and password and selects Login. \\ \hline
+  \textbf{Main Success Scenario} & 1. Employee initiates Login.\newline 2. System resolves alias and verifies password via Firebase Auth.\newline 3. System loads private profile and \texttt{driver\_links} claim.\newline 4. Employee dashboard is loaded. \\ \hline
+  \textbf{Alternative Flows} & Unlinked driver sees awaiting-assignment state until HQ links a unit. \\ \hline
+  \textbf{Exception Flows} & Disabled account or wrong password is denied safely. \\ \hline
+  \textbf{Postconditions} & Driver authenticated and routed to Driver Portal. \\ \hline
+  \textbf{Business Rules} & Driver login requires active profile; operational missions require HQ unit link. \\ \hline
+  \textbf{Special Requirements} & Fast login and automatic stream binding. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-31: Check Assigned Request} \label{tab:uc31} \\ \hline
+  \textbf{Use Case ID} & UC-31 \\ \hline
+  \textbf{Use Case Name} & Check Assigned Request \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Employee (Ambulance Driver) \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Driver inspects incoming 60 s dispatch offers or active mission details. \\ \hline
+  \textbf{Preconditions} & Employee is authenticated and linked to an ambulance unit. \\ \hline
+  \textbf{Trigger} & Employee opens Dashboard or receives an incoming offer notification. \\ \hline
+  \textbf{Main Success Scenario} & 1. Employee opens assigned mission view.\newline 2. System displays patient location, emergency category, description, and callback phone.\newline 3. If an offer is pending, countdown timer shows remaining seconds.\newline 4. Employee accepts, declines, or opens navigation. \\ \hline
+  \textbf{Alternative Flows} & Missing response within 60 s marks offer missed and passes to next nearest driver. \\ \hline
+  \textbf{Exception Flows} & Connection failure retries snapshot sync. \\ \hline
+  \textbf{Postconditions} & Driver sees accurate mission or offer state. \\ \hline
+  \textbf{Business Rules} & Drivers can view only requests offered or assigned to their linked unit. \\ \hline
+  \textbf{Special Requirements} & Clear 60-second countdown, one-tap navigation/call. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-32: Update Request Status} \label{tab:uc32} \\ \hline
+  \textbf{Use Case ID} & UC-32 \\ \hline
+  \textbf{Use Case Name} & Update Request Status \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Employee (Ambulance Driver) \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Driver progresses mission stage; Citizen and HQ see live updates. \\ \hline
+  \textbf{Preconditions} & Employee is assigned to the active request. \\ \hline
+  \textbf{Trigger} & Employee triggers status transition (\texttt{InProgress}, \texttt{Arrived}, \texttt{Completed}). \\ \hline
+  \textbf{Main Success Scenario} & 1. Employee initiates Update Request Status.\newline 2. System validates allowed transition order.\newline 3. On Completion, transaction closes request and releases ambulance unit atomically.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Skipping directly from Assigned to Completed is blocked by rules. \\ \hline
+  \textbf{Exception Flows} & Stale completion check prevents releasing a reassigned unit. \\ \hline
+  \textbf{Postconditions} & Request status updated cleanly across all portals. \\ \hline
+  \textbf{Business Rules} & Completion requires \texttt{Arrived} status and matching \texttt{activeRequestId}. \\ \hline
+  \textbf{Special Requirements} & Atomic Firestore transaction and rule verification. \\ \hline
+  \textbf{Priority} & High \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-33: Update Task Status} \label{tab:uc33} \\ \hline
+  \textbf{Use Case ID} & UC-33 \\ \hline
+  \textbf{Use Case Name} & Update Task Status \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Employee \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Field staff record task progress and operational notes. \\ \hline
+  \textbf{Preconditions} & Employee is authenticated and has an assigned task. \\ \hline
+  \textbf{Trigger} & Employee selects Update Task Status. \\ \hline
+  \textbf{Main Success Scenario} & 1. Employee initiates Update Task Status.\newline 2. System validates task ownership and transition.\newline 3. System updates task status and notes with timestamp.\newline 4. Database is updated.\newline 5. System displays confirmation. \\ \hline
+  \textbf{Alternative Flows} & Unauthorized or invalid status transition is rejected. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Task status persisted in Firestore. \\ \hline
+  \textbf{Business Rules} & Only assigned employee or HQ may update task status. \\ \hline
+  \textbf{Special Requirements} & Real-time status sync. \\ \hline
+  \textbf{Priority} & Medium \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{4.0cm}|L{10.0cm}|}
+  \caption{UC-34: Task} \label{tab:uc34} \\ \hline
+  \textbf{Use Case ID} & UC-34 \\ \hline
+  \textbf{Use Case Name} & Task \\ \hline
+  \textbf{Scope} & EdhiConnect AI \\ \hline
+  \textbf{Level} & User Goal \\ \hline
+  \textbf{Primary Actor} & Employee \\ \hline
+  \textbf{Supporting Actors} & Database, Authentication \\ \hline
+  \textbf{Stakeholders \& Interests} & Employee reviews assigned operational tasks and history. \\ \hline
+  \textbf{Preconditions} & Employee is authenticated and system is available. \\ \hline
+  \textbf{Trigger} & Employee selects Task view. \\ \hline
+  \textbf{Main Success Scenario} & 1. Employee initiates Task view.\newline 2. System queries tasks assigned to the employee.\newline 3. System renders task list, linked request IDs, and current states.\newline 4. Employee selects a task for action. \\ \hline
+  \textbf{Alternative Flows} & No assigned tasks shows idle state. \\ \hline
+  \textbf{Exception Flows} & Server/database failure displays error safely. \\ \hline
+  \textbf{Postconditions} & Assigned operational tasks displayed accurately. \\ \hline
+  \textbf{Business Rules} & Access restricted to assigned employee and Admin HQ. \\ \hline
+  \textbf{Special Requirements} & Responsive layout, fast retrieval. \\ \hline
+  \textbf{Priority} & Medium \\ \hline
+\end{longtable}
+
+\section{System Sequence Diagram (Analysis Level)}\label{sec:ssd}
+
+\begin{guide}
+Draw an analysis-level sequence diagram for each main use case. It treats the
+whole system as \emph{one black box} (a single lifeline named
+\emph{:SystemName}) and shows only the \emph{system events}.
+\end{guide}
+
+At the requirements analysis level, System Sequence Diagrams (SSDs) treat the entire EdhiConnect AI platform as a single black-box lifeline (\texttt{:EdhiConnectAI}) interacting with external actors (\texttt{:Citizen}, \texttt{:Driver}, \texttt{:AdminHQ}) and external services (\texttt{:OSRM} / \texttt{:Nominatim}) \cite{pressman2020}. Detailed object-level sequence interactions for User and Employee workflows are already provided in \chapref{ch:design}. Analysis-level SSDs for the primary workflows can be inserted below once exported into the \texttt{figures/} directory:
+
+\begin{itemize}
+  \item \textbf{SSD-1 (Emergency Request, Offer \& Dispatch):} Captures \texttt{selectLocation(lat, lng)}, \texttt{submitEmergency(type, description, phone)}, automated triage return (\texttt{priority, fraudLevel}), \texttt{offerToDriver(offerId)}, \texttt{acceptOffer()}, and \texttt{confirmCompletion()}.
+  \item \textbf{SSD-2 (Donation \& Blood Support):} Captures \texttt{submitMonetaryDonation(amount, method, tid)}, duplicate-TID lock verification, and \texttt{registerBloodDonor(group, city)}.
+\end{itemize}
+
+%% TODO (Optional Overleaf Diagrams): Upload ssd-emergency-dispatch.png and ssd-donation-blood.png to figures/ and uncomment below.
+%% \begin{figure}[H]
+%%   \centering
+%%   \includegraphics[width=0.88\textwidth]{ssd-emergency-dispatch}
+%%   \caption{System sequence diagram --- Emergency Request and Dispatch (UC-04, UC-25)}
+%%   \label{fig:ssd-emergency}
+%% \end{figure}
+%%
+%% \begin{figure}[H]
+%%   \centering
+%%   \includegraphics[width=0.88\textwidth]{ssd-donation-blood}
+%%   \caption{System sequence diagram --- Donation and Blood Support (UC-12, UC-16)}
+%%   \label{fig:ssd-donation}
+%% \end{figure}
+
+\section{Non-Functional Requirements}\label{sec:nfr}
+
+\begin{guide}
+Every NFR must be specific, measurable and verifiable, using numbers such as
+percentages, thresholds or time limits. Summarise all NFRs in a table such as
+\tabref{tab:nfr}.
+\end{guide}
+
+The non-functional requirements of EdhiConnect AI are summarized in \tabref{tab:nfr} and detailed across quality categories in the subsections below.
+
+\begin{longtable}{|c|L{3.0cm}|L{9.4cm}|}
+  \caption{Non-functional requirements}
+  \label{tab:nfr} \\ \hline
+  \textbf{ID} & \textbf{Category} & \textbf{Requirement} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{ID} & \textbf{Category} & \textbf{Requirement} \\ \hline
+  \endhead
+  REL-1 & Reliability & Maintain 99\% cloud service availability via Firebase infrastructure and preserve offline routing fallback when OSRM is unreachable. \\ \hline
+  REL-2 & Reliability & Enforce atomic multi-document transactions so zero ambulance units become orphaned or double-booked on concurrent dispatch or cancellation. \\ \hline
+  USE-1 & Usability & Registered citizens shall be able to submit an emergency SOS request within 2 primary interaction steps (category/details and submit) with confirmed map pin. \\ \hline
+  USE-2 & Usability & Support responsive layouts with zero widget overflow across viewports from 320 px mobile screens to 1280 px desktop consoles. \\ \hline
+  USE-3 & Usability & Provide accessibility controls (high-contrast theme and text scaling) and trilingual chatbot query recognition (English, Roman Urdu, Urdu). \\ \hline
+  PER-1 & Performance & Emergency submission and cloud queue propagation shall complete within 2,000 ms under normal network conditions. \\ \hline
+  PER-2 & Performance & Admin HQ dashboard KPIs (requests, donations, donors, users, centers) shall load within 3,000 ms. \\ \hline
+  PER-3 & Performance & Photo attachments shall compress to $\leq 256$ KiB PNG previews before Firestore write. \\ \hline
+  SEC-1 & Security & Passwords shall be managed exclusively by Firebase Auth and never stored in Firestore; minimum password length is 8 characters. \\ \hline
+  SEC-2 & Security & Role-based Firestore and Storage rules shall deny privilege escalation, cross-user profile reads, and premature/stale mission updates. \\ \hline
+  SEC-3 & Security & Monetary Transaction IDs shall be locked uniquely in \texttt{payment\_refs} to prevent duplicate claims across donors. \\ \hline
+  MNT-1 & Maintainability & Modular Flutter separation across \texttt{models/}, \texttt{services/}, \texttt{core/widgets/}, and role-based \texttt{features/} directories. \\ \hline
+  SCA-1 & Scalability & Cloud Firestore collections and stateless client listeners shall support horizontal scaling across regions and centers. \\ \hline
+\end{longtable}
+
+\subsection{Reliability}
+\begin{itemize}
+  \item \textbf{REL-1:} The platform shall achieve 99\% availability through managed Firebase Authentication and Cloud Firestore infrastructure, falling back gracefully to an interpolated corridor path if OSRM routing times out after 4 seconds.
+  \item \textbf{REL-2:} Concurrent dispatch, driver offer acceptance, arrival reconciliation, completion, and cancellation operations shall execute inside atomic transactions so zero vehicles are left permanently locked or double-assigned.
+\end{itemize}
+
+\subsection{Usability}
+\begin{itemize}
+  \item \textbf{USE-1:} A signed-in citizen shall be able to initiate and submit an emergency request in at most 2 primary workflow steps after confirming the patient location.
+  \item \textbf{USE-2:} All core screens across Auth, Citizen, Driver, and Admin HQ portals shall render cleanly without layout overflow at widths of 320 px, 390 px, and 1280 px.
+  \item \textbf{USE-3:} The application shall provide high-contrast mode, adjustable text scale, and trilingual chatbot guidance in English, Roman Urdu, and Urdu.
+\end{itemize}
+
+\subsection{Performance}
+\begin{itemize}
+  \item \textbf{PER-1:} Emergency request submission and stream delivery to the dispatch queue shall complete within 2,000 ms under normal connectivity.
+  \item \textbf{PER-2:} The Admin HQ console shall retrieve and aggregate multi-collection KPIs within 3,000 ms.
+  \item \textbf{PER-3:} Client-side image compression (\texttt{PhotoCodec}) shall resize and re-encode selected images up to 5 MB into PNG previews of at most 256 KiB.
+\end{itemize}
+
+\subsection{Security}
+\begin{itemize}
+  \item \textbf{SEC-1:} User credentials shall be verified exclusively by Firebase Authentication with opaque \texttt{login\_aliases} preventing enumeration of personal profile fields.
+  \item \textbf{SEC-2:} Firestore security rules shall restrict administrative writes to verified active \texttt{admin} accounts, block self-promotion of roles, and enforce cross-document invariants via \texttt{getAfter()}.
+  \item \textbf{SEC-3:} Duplicate monetary Transaction IDs shall be rejected atomically via \texttt{payment\_refs/\{method\}\_\{tid\}}.
+\end{itemize}
+
+\subsection{Maintainability}
+\begin{itemize}
+  \item \textbf{MNT-1:} Domain serialization, business logic, and UI widgets shall remain decoupled into typed models, service singletons/providers, and feature modules, verified by \texttt{flutter analyze}.
+\end{itemize}
+
+\subsection{Scalability}
+\begin{itemize}
+  \item \textbf{SCA-1:} Adding new Edhi centers, ambulance units, welfare campaigns, or cities shall require no schema redesign or code recompilation when managed through Firestore records.
+\end{itemize}
+
+\section{External Interface Requirements}\label{sec:interfaces}
+
+This section defines how EdhiConnect AI interfaces with human users, external software platforms, device hardware, and network communication protocols.
+
+\subsection{User Interface Requirements}
+\begin{itemize}
+  \item \textbf{UI-1:} The application shall follow Material 3 design principles with Edhi-inspired high-visibility emergency accents, clear typography (\texttt{google\_fonts}), and adaptive navigation shells for mobile and desktop screens.
+  \item \textbf{UI-2:} Citizen, Driver, and Admin HQ portals shall expose only role-appropriate navigation destinations through \texttt{AppRouter}.
+  \item \textbf{UI-3:} Interactive maps shall display clearly distinguishable markers for patients, available/busy ambulances, Edhi centers, and active route polylines.
+  \item \textbf{UI-4:} Forms shall display inline validation feedback for CNIC, phone, TID, and missing fields, and show explicit empty or loading states.
+\end{itemize}
+
+\subsection{Software Interfaces}
+\begin{itemize}
+  \item \textbf{SI-1:} The Flutter client shall interface with Firebase Authentication (\texttt{firebase\_auth}) and Cloud Firestore (\texttt{cloud\_firestore}) via \texttt{DefaultFirebaseOptions}.
+  \item \textbf{SI-2:} Map rendering shall interface with OpenStreetMap tile servers through \texttt{flutter\_map} \cite{osmAbout}.
+  \item \textbf{SI-3:} Road routing and staging-pin road snapping shall interface with the OSRM HTTP API (\texttt{router.project-osrm.org}) \cite{osrmDocs}.
+  \item \textbf{SI-4:} Reverse geocoding shall interface with the Nominatim lookup API \cite{nominatimDocs}.
+  \item \textbf{SI-5:} Optional Cloud Tasks arrival scheduling shall interface with Node.js 22 Firebase Functions (\texttt{firebase-admin}, \texttt{firebase-functions}).
+\end{itemize}
+
+\subsection{Hardware Interfaces}
+\begin{itemize}
+  \item \textbf{HI-1:} Mobile clients shall run on Android smartphones with touchscreen input, network connectivity, optional GPS hardware, and camera/gallery storage access.
+  \item \textbf{HI-2:} Web clients and Admin HQ consoles shall run on standard desktop/laptop or mobile browsers with keyboard, mouse, or touch input.
+\end{itemize}
+
+\subsection{Communications Interfaces}
+\begin{itemize}
+  \item \textbf{CI-1:} All client-to-Firebase and client-to-OSRM/Nominatim communications shall operate over encrypted HTTPS/TLS channels.
+  \item \textbf{CI-2:} Real-time portal synchronization shall utilize Firestore streaming snapshot listeners and transactional commits.
+  \item \textbf{CI-3:} Foreground push notifications and local inbox updates shall utilize Firebase Cloud Messaging (\texttt{firebase\_messaging}) alongside Firestore \texttt{notifications} documents.
+\end{itemize}

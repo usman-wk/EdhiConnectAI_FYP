@@ -156,7 +156,7 @@ class _CurrentLocationDisplayState extends State<CurrentLocationDisplay>
       );
     } catch (
       _
-    ) {} // The coordinates remain available when the address service is offline.
+    ) {}
   }
 
   @override
