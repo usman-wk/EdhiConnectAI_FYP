@@ -167,4 +167,3 @@ See also [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [CHA
 
 **Developers:** Muhammad Usman Waqar Khan, Abdullah Sajid, Daniyal Murtaza
 **Supervisor:** Muneeba Firdous
-**Repository maintenance:** [Afan Atif](https://github.com/afanatif)
