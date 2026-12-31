@@ -80,7 +80,7 @@ Dispatch reserves the incident and ambulance in one transaction, each driver can
 | Decision support | Rule-based triage, duplicate matching, risk scoring |
 | Testing | Flutter tests and Firebase emulator rule tests |
 
-## Getting started
+## Getting started (HOW TO RUN)
 
 **Requirements:** Flutter 3.44 / Dart 3.12, Node.js for Firebase tools, and for Android an Android SDK with a compatible JDK.
 
